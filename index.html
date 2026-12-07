@@ -526,19 +526,27 @@ document.addEventListener('focusout',()=>setTimeout(()=>{if(pending)render()},50
 /* ---------- Démarrage ---------- */
 const SB_URL='https://npknnrdiftonuvhswvcz.supabase.co',SB_KEY='sb_publishable_yUfE-yz8BdhrnhdbB-zpnQ_tgx8b6rr';
 let loginEmail=LS.get('loginEmail')||'';
-function vLogin(step,msg){renderChrome();$('#who').innerHTML='';$('#nav').innerHTML='';
-  $('#view').innerHTML=`<div class="card" style="margin-top:20px"><h2>Connexion</h2>${step==='code'?`<p class="mut">Code envoyé à <b>${esc(loginEmail)}</b>. Il arrive en général en moins d’une minute (regarde aussi les spams).</p>
-   <label style="display:block;margin-top:10px"><span class="lbl">Code reçu par e-mail</span><input id="lgCode" inputmode="numeric" autocomplete="one-time-code" maxlength="10"></label>
-   <button class="btn pri big" data-a="lgVerify" style="margin-top:10px">Valider</button><button class="btn ghost big" data-a="lgBack" style="margin-top:8px">Changer d’e-mail</button>`
-  :`<p class="mut">Entre ton e-mail : tu reçois un code à usage unique. Une seule fois par appareil, ensuite tu restes connecté.</p>
+function vLogin(step,msg,info){renderChrome();$('#who').innerHTML='';$('#nav').innerHTML='';const su=step==='signup';
+  $('#view').innerHTML=`<div class="card" style="margin-top:20px"><h2>${su?'Créer mon compte':'Connexion'}</h2>
+   <p class="mut">${su?'Une seule fois : tu recevras un e-mail pour confirmer ton adresse, puis tu reviens ici te connecter.':'Une seule fois par appareil, ensuite tu restes connecté.'}</p>
    <label style="display:block;margin-top:10px"><span class="lbl">E-mail</span><input id="lgEmail" type="email" autocomplete="email" value="${esc(loginEmail)}"></label>
-   <button class="btn pri big" data-a="lgSend" style="margin-top:10px">Recevoir le code</button>`}${msg?`<p class="sugg warn" style="margin-top:10px">${esc(msg)}</p>`:''}</div>`}
+   <label style="display:block;margin-top:8px"><span class="lbl">Mot de passe${su?' (8 caractères minimum)':''}</span><input id="lgPass" type="password" autocomplete="${su?'new-password':'current-password'}"></label>
+   <button class="btn pri big" data-a="${su?'lgSignup':'lgLogin'}" style="margin-top:12px">${su?'Créer mon compte':'Se connecter'}</button>
+   <button class="btn ghost big" data-a="${su?'lgToLogin':'lgToSignup'}" style="margin-top:8px">${su?'J’ai déjà un compte':'Première fois ? Créer mon compte'}</button>
+   ${info?`<p class="sugg up" style="margin-top:10px">${esc(info)}</p>`:''}${msg?`<p class="sugg warn" style="margin-top:10px">${esc(msg)}</p>`:''}</div>`}
 document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-a]');if(!b||!b.dataset.a.startsWith('lg'))return;const a=b.dataset.a;
-  if(a==='lgBack'){vLogin('email');return}
-  if(a==='lgSend'){loginEmail=$('#lgEmail').value.trim().toLowerCase();if(!loginEmail.includes('@')){vLogin('email','E-mail invalide');return}LS.set('loginEmail',loginEmail);b.disabled=true;b.textContent='Envoi…';
-    const r=await db.auth.signInWithOtp({email:loginEmail,options:{shouldCreateUser:true}});if(r.error){vLogin('email',r.error.message.includes('rate')?'Trop de demandes : attends quelques minutes.':'Envoi impossible : '+r.error.message);return}vLogin('code');return}
-  if(a==='lgVerify'){const t=$('#lgCode').value.trim();b.disabled=true;b.textContent='Vérification…';const r=await db.auth.verifyOtp({email:loginEmail,token:t,type:'email'});if(r.error){vLogin('code','Code incorrect ou expiré.');return}start();return}
-  if(a==='lgOut'){await db.auth.signOut();location.reload()}
+  if(a==='lgToLogin'){vLogin('login');return}
+  if(a==='lgToSignup'){vLogin('signup');return}
+  if(a==='lgOut'){await db.auth.signOut();location.reload();return}
+  loginEmail=$('#lgEmail').value.trim().toLowerCase();const pw=$('#lgPass').value;LS.set('loginEmail',loginEmail);
+  if(!loginEmail.includes('@')||pw.length<8){vLogin(a==='lgSignup'?'signup':'login','E-mail invalide ou mot de passe trop court (8 caractères minimum).');return}
+  b.disabled=true;b.textContent='Un instant…';
+  if(a==='lgSignup'){const r=await db.auth.signUp({email:loginEmail,password:pw,options:{emailRedirectTo:location.origin+location.pathname}});
+    if(r.error){vLogin('signup',/rate/i.test(r.error.message)?'Trop de demandes : attends quelques minutes.':/registered|exists/i.test(r.error.message)?'Ce compte existe déjà : connecte-toi.':'Erreur : '+r.error.message);return}
+    if(r.data.session){start();return}
+    vLogin('login','', 'Compte créé. Ouvre l’e-mail de confirmation (regarde aussi les spams), clique sur le lien, puis reviens ici te connecter.');return}
+  if(a==='lgLogin'){const r=await db.auth.signInWithPassword({email:loginEmail,password:pw});
+    if(r.error){vLogin('login',/confirm/i.test(r.error.message)?'Adresse pas encore confirmée : clique d’abord sur le lien reçu par e-mail.':'E-mail ou mot de passe incorrect.');return}start()}
 });
 async function loadAll(){const [a,b]=await Promise.all([db.from('profiles').select('id,data'),db.from('sessions').select('data').order('ts',{ascending:false}).limit(1000)]);
   if(a.error||b.error)throw (a.error||b.error);
@@ -547,14 +555,14 @@ async function loadAll(){const [a,b]=await Promise.all([db.from('profiles').sele
   if(!n.p1)n.p1=P.p1||newProfile('p1','Titus');if(!n.p2)n.p2=P.p2||newProfile('p2','Ami');
   for(const k in n)if(busy.has(k)&&P[k])n[k]=P[k];P=n;S=b.data.map(r=>r.data);mode='ok'}
 let rt=null,rq=null;
-async function refresh(){try{await loadAll()}catch(e){console.warn(e);mode='slow'}if(mode==='denied'){vLogin('email','Cet e-mail n’est pas autorisé. Demande à Titus de l’ajouter.');return}render()}
+async function refresh(){try{await loadAll()}catch(e){console.warn(e);mode='slow'}if(mode==='denied'){vLogin('login','Cet e-mail n’est pas autorisé (ou la base n’est pas encore prête). Demande à Titus de l’ajouter.');return}render()}
 async function start(){loadAct();await refresh();if(mode==='denied')return;
   if(!rt)rt=db.channel('carnet').on('postgres_changes',{event:'*',schema:'public',table:'sessions'},()=>{clearTimeout(rq);rq=setTimeout(refresh,600)}).on('postgres_changes',{event:'*',schema:'public',table:'profiles'},()=>{clearTimeout(rq);rq=setTimeout(refresh,600)}).subscribe()}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&db&&mode!=='denied'&&P.p1)refresh()});
 async function boot(){
   if(!window.supabase){mode='local';const L=LS.get('local')||{};P=L.P||{p1:newProfile('p1','Titus'),p2:newProfile('p2','Ami')};S=L.S||[];loadAct();render();return}
   db=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
-  const {data}=await db.auth.getSession();if(!data.session){vLogin('email');return}start();
+  const {data}=await db.auth.getSession();if(!data.session){vLogin(location.hash.includes('access_token')||location.search.includes('code=')?'login':'login');return}start();
 }
 boot();
 }
