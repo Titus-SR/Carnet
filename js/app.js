@@ -14,7 +14,7 @@ const fmtD=d=>new Date(d+'T12:00').toLocaleDateString('fr-CH',{weekday:'short',d
 const fmtDs=d=>new Date(d+'T12:00').toLocaleDateString('fr-CH',{day:'numeric',month:'short'});
 const kg=x=>(Math.round((+x||0)*100)/100).toString().replace('.',',');
 const isMuscu=s=>s.type==='muscu',isCardio=s=>s.type==='course'||s.type==='nage';
-const APP_V=6;
+const APP_V=7;
 const SB_URL='https://npknnrdiftonuvhswvcz.supabase.co',SB_KEY='sb_publishable_yUfE-yz8BdhrnhdbB-zpnQ_tgx8b6rr';
 
 /* ---------- État ---------- */
@@ -173,11 +173,14 @@ function vItem(p,it,i){const e=EX[it.ex],u=KU[e.k],open=act.open===i,nd=it.rows.
 function startRest(ex){const p=prof(),t=restFor(p,ex);tmr={ex,end:Date.now()+t*1000,total:t,fb:false};clearInterval(tick);tick=setInterval(renderTimer,500);renderTimer();try{if(!window.AC)window.AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}
 function beep(){try{const a=window.AC,o=a.createOscillator(),g=a.createGain();o.frequency.value=880;o.connect(g);g.connect(a.destination);g.gain.setValueAtTime(.2,a.currentTime);o.start();o.stop(a.currentTime+.35)}catch(e){}try{navigator.vibrate&&navigator.vibrate(300)}catch(e){}}
 function renderTimer(){const el=$('#timer'),c=$('#chrono');if(c&&act)c.textContent=fmtT((Date.now()-act.start)/1000);
-  if(!tmr||tab!=='seance'||!act){el.innerHTML='';return}
+  if(!tmr||tab!=='seance'||!act){if(el.dataset.mode){el.innerHTML='';el.dataset.mode=''}return}
   const left=(tmr.end-Date.now())/1000;
-  if(left<=0&&!tmr.fb){tmr.fb=true;beep()}
-  if(tmr.fb){el.innerHTML=`<div class="timer"><span class="sp" style="font-size:14px">Repos ${esc(EX[tmr.ex].n)} ?</span><button data-a="rfb" data-v="15">Trop court</button><button data-a="rfb" data-v="0">OK</button><button data-a="rfb" data-v="-15">Trop long</button></div>`;return}
-  el.innerHTML=`<div class="timer"><span class="bar" style="width:${Math.max(0,100*left/tmr.total)}%"></span><span class="num">${fmtT(left)}</span><span class="sp" style="opacity:.7;font-size:14px">repos</span><button data-a="radd" data-v="-15">−15</button><button data-a="radd" data-v="15">+15</button><button data-a="rskip">Passer</button></div>`}
+  if(left<=0&&!tmr.fb){tmr.fb=true;clearInterval(tick);beep()}
+  const mode=(tmr.fb?'fb':'run')+tmr.ex;
+  if(el.dataset.mode!==mode){el.dataset.mode=mode;
+    el.innerHTML=tmr.fb?`<div class="timer"><span class="sp" style="font-size:14px">Repos ${esc(EX[tmr.ex].n)} ?</span><button data-a="rfb" data-v="15">Trop court</button><button data-a="rfb" data-v="0">OK</button><button data-a="rfb" data-v="-15">Trop long</button></div>`
+    :`<div class="timer"><span class="bar"></span><span class="num"></span><span class="sp" style="opacity:.7;font-size:14px">repos</span><button data-a="radd" data-v="-15">−15</button><button data-a="radd" data-v="15">+15</button><button data-a="rskip">Passer</button></div>`}
+  if(!tmr.fb){el.querySelector('.num').textContent=fmtT(left);el.querySelector('.bar').style.width=Math.max(0,100*left/tmr.total)+'%'}}
 setInterval(()=>{const c=$('#chrono');if(c&&act)c.textContent=fmtT((Date.now()-act.start)/1000)},1000);
 function finish(){const p=prof(),items=act.items.map(it=>({ex:it.ex,disc:it.disc,sets:it.rows.filter(r=>r.done).map(r=>{const o={w:num(r.w),r:+r.r||0,e:r.e||'x'};const d=r.d.filter(x=>num(x.w)>0&&+x.r>0).map(x=>({w:num(x.w),r:+x.r}));if(d.length)o.d=d;return o})})).filter(it=>it.sets.length);
   if(!items.length){sheet(`<h2>Aucune série cochée</h2><p class="mut">Coche au moins une série (✓) ou annule la séance.</p><button class="btn big" data-a="close">OK</button>`);return}
@@ -427,7 +430,7 @@ A.pickEx=b=>{const ex=b.dataset.ex;
   act.items.push(mkItem(prof(),{ex,sets:3,rmin:8,rmax:12}));act.open=act.items.length-1;saveAct();closeSheet();render();setTimeout(()=>{const el=document.querySelectorAll('.ex')[act.open];el&&el.scrollIntoView({block:'start',behavior:'smooth'})},50)};
 A.finish=()=>finish();
 A.radd=b=>{tmr.end+=(+b.dataset.v)*1000;tmr.total=Math.max(tmr.total,(tmr.end-Date.now())/1000);renderTimer()};
-A.rskip=()=>{tmr.fb=true;renderTimer()};
+A.rskip=()=>{tmr.fb=true;clearInterval(tick);renderTimer()};
 A.rfb=b=>{const v=+b.dataset.v,ex=tmr.ex;if(v){upd(q=>{q.rest=q.rest||{};q.rest[ex]=Math.max(-90,Math.min(120,(q.rest[ex]||0)+v))});toast(`Repos ${EX[ex].n} : ${fmtT(restFor(prof(),ex))} la prochaine fois`)}tmr=null;clearInterval(tick);renderTimer()};
 A.cardio=b=>cardioSheet(b.dataset.t);
 A.saveCardio=b=>{const p=prof(),t=b.dataset.t,dist=num($('#cDist').value),dur=parseT($('#cDur').value);if(!dist&&!dur){toast('Indique au moins la distance ou la durée');return}
