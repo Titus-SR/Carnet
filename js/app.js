@@ -14,6 +14,7 @@ const fmtD=d=>new Date(d+'T12:00').toLocaleDateString('fr-CH',{weekday:'short',d
 const fmtDs=d=>new Date(d+'T12:00').toLocaleDateString('fr-CH',{day:'numeric',month:'short'});
 const kg=x=>(Math.round((+x||0)*100)/100).toString().replace('.',',');
 const isMuscu=s=>s.type==='muscu',isCardio=s=>s.type==='course'||s.type==='nage';
+const APP_V=6;
 const SB_URL='https://npknnrdiftonuvhswvcz.supabase.co',SB_KEY='sb_publishable_yUfE-yz8BdhrnhdbB-zpnQ_tgx8b6rr';
 
 /* ---------- État ---------- */
@@ -360,7 +361,7 @@ function vProfil(p){const pr=prog(p),opts=Object.values(EX).sort((a,b)=>a.m.loca
   <li><span class="tag red">Inutile</span><span>BCAA (si protéines suffisantes), brûle-graisses, boosters de testostérone.</span></li></ul>
   <p class="mut sm" style="margin-top:8px">Repères tirés des prises de position de l’International Society of Sports Nutrition. Pas un avis médical.</p></div>
   <div class="card"><h2>Mes données</h2><p class="mut sm">Une copie de tout ton historique, à garder où tu veux.</p><div class="grid2" style="margin-top:8px"><button class="btn" data-a="exportCsv">Exporter (Excel / CSV)</button><button class="btn" data-a="exportJson">Sauvegarde complète</button></div></div>
-  <button class="btn ghost big" data-a="lgOut" style="margin-bottom:12px">Se déconnecter</button>`}
+  <button class="btn ghost big" data-a="lgOut" style="margin-bottom:8px">Se déconnecter</button><p class="mut sm" style="text-align:center;margin:0 0 12px">Version ${APP_V}</p>`}
 function download(name,text,type){const b=new Blob([text],{type}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
 function exportCsv(p){const q=v=>{v=String(v??'');return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};const L=[['date','type','seance','exercice','serie','poids_kg','reps','effort','echauffement','degressive','distance','duree_s'].join(';')];
   for(const s of [...S].reverse()){if(s.pid!==p.id)continue;
@@ -509,5 +510,8 @@ async function boot(){
   vLogin('login');
 }
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
+  if(j.v>APP_V&&sessionStorage.getItem('upd')!==String(j.v)){sessionStorage.setItem('upd',String(j.v));const reg=await navigator.serviceWorker?.getRegistration();await reg?.update();const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));location.reload()}}catch(e){}}
+checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 boot();
 }
