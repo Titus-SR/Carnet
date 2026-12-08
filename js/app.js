@@ -14,7 +14,7 @@ const fmtD=d=>new Date(d+'T12:00').toLocaleDateString('fr-CH',{weekday:'short',d
 const fmtDs=d=>new Date(d+'T12:00').toLocaleDateString('fr-CH',{day:'numeric',month:'short'});
 const kg=x=>(Math.round((+x||0)*100)/100).toString().replace('.',',');
 const isMuscu=s=>s.type==='muscu',isCardio=s=>s.type==='course'||s.type==='nage';
-const APP_V=11;
+const APP_V=12;
 const SB_URL='https://npknnrdiftonuvhswvcz.supabase.co',SB_KEY='sb_publishable_yUfE-yz8BdhrnhdbB-zpnQ_tgx8b6rr';
 
 /* ---------- État ---------- */
