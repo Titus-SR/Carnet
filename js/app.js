@@ -14,7 +14,7 @@ const fmtD=d=>new Date(d+'T12:00').toLocaleDateString('fr-CH',{weekday:'short',d
 const fmtDs=d=>new Date(d+'T12:00').toLocaleDateString('fr-CH',{day:'numeric',month:'short'});
 const kg=x=>(Math.round((+x||0)*100)/100).toString().replace('.',',');
 const isMuscu=s=>s.type==='muscu',isCardio=s=>s.type==='course'||s.type==='nage';
-const APP_V=12;
+const APP_V=13;
 const SB_URL='https://npknnrdiftonuvhswvcz.supabase.co',SB_KEY='sb_publishable_yUfE-yz8BdhrnhdbB-zpnQ_tgx8b6rr';
 
 /* ---------- État ---------- */
@@ -574,7 +574,8 @@ async function lookupCode(code){sheet(`<h2>Code ${esc(code)}</h2><p class="mut">
     x.product_name=x.product_name||'Produit '+code;offHits=[x];A.offPick({dataset:{i:'0'}})}
   catch(e){sheet(`<h2>Pas de réseau</h2><p class="mut">La recherche du produit a besoin d’internet. Réessaie plus tard.</p><button class="btn big" data-a="close">OK</button>`)}}
 A.fCat=b=>{foodCat=foodCat===b.dataset.v?null:b.dataset.v;foodQ='';render()};
-A.food=b=>{const f=FOODS[+b.dataset.i];sheet(`<h2>${esc(f.n)}</h2><p class="mut sm">${esc(f.u)} ≈ ${f.kc} kcal${f.p>=3?' · '+kg(f.p)+' g de protéines':''}</p><h3 style="margin-top:12px">Combien ?</h3><div class="grid2" style="margin-top:8px">${[.5,1,1.5,2,3].map(q=>`<button class="tile" data-a="foodAdd" data-i="${f.id}" data-q="${q}"><div class="v" style="font-size:24px">${frq(q)}</div><div class="s">${Math.round(f.kc*q)} kcal${f.p>=3?' · '+kg(r2(f.p*q))+' g P':''}</div></button>`).join('')}</div>`)};
+A.food=b=>{const f=FOODS[+b.dataset.i];sheet(`<h2>${esc(f.n)}</h2><p class="mut sm">${esc(f.u)} ≈ ${f.kc} kcal${f.p>=3?' · '+kg(f.p)+' g de protéines':''}</p>${f.c==='Céréales'?'<p class="mut xs" style="margin:4px 0 0">Sans le lait : ajoute-le à part (catégorie Bols).</p>':''}${f.c==='Bols'&&/céréales|corn flakes|muesli|granola/i.test(f.n)?'<button class="btn ghost" data-a="cerBrand" style="margin-top:8px">Choisir la marque</button>':''}<h3 style="margin-top:12px">Combien ?</h3><div class="grid2" style="margin-top:8px">${[.5,1,1.5,2,3].map(q=>`<button class="tile" data-a="foodAdd" data-i="${f.id}" data-q="${q}"><div class="v" style="font-size:24px">${frq(q)}</div><div class="s">${Math.round(f.kc*q)} kcal${f.p>=3?' · '+kg(r2(f.p*q))+' g P':''}</div></button>`).join('')}</div>`)};
+A.cerBrand=()=>{closeSheet();foodQ='';foodCat='Céréales';render()};
 A.foodAdd=b=>{const f=FOODS[+b.dataset.i],q=+b.dataset.q;closeSheet();foodQ='';addMeal({n:(q===1?'':frq(q)+' × ')+f.n,kcal:f.kc*q,p:f.p*q})};
 A.hand=b=>{const k=b.dataset.k;hand[k]=Math.max(0,Math.min(10,hand[k]+(+b.dataset.v)));const h=$('#snackH');if(h)snackH=h.value;render()};
 A.handAdd=()=>{const t=handTot();if(!t.kcal)return;const parts=HAND.filter(x=>hand[x.k]).map(x=>`${kg(hand[x.k])} ${x.u}${hand[x.k]>1?'s':''} ${x.n.toLowerCase()}`),h={...hand},hh=$('#snackH')?.value;hand={p:0,c:0,v:0,f:0};snackH=null;addMeal({n:parts.join(', '),kcal:t.kcal,p:t.p,hand:h,h:hh})};
