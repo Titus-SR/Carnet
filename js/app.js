@@ -14,7 +14,7 @@ const fmtD=d=>new Date(d+'T12:00').toLocaleDateString('fr-CH',{weekday:'short',d
 const fmtDs=d=>new Date(d+'T12:00').toLocaleDateString('fr-CH',{day:'numeric',month:'short'});
 const kg=x=>(Math.round((+x||0)*100)/100).toString().replace('.',',');
 const isMuscu=s=>s.type==='muscu',isCardio=s=>s.type==='course'||s.type==='nage';
-const APP_V=10;
+const APP_V=11;
 const SB_URL='https://npknnrdiftonuvhswvcz.supabase.co',SB_KEY='sb_publishable_yUfE-yz8BdhrnhdbB-zpnQ_tgx8b6rr';
 
 /* ---------- État ---------- */
@@ -314,7 +314,12 @@ function vGren(p){const tests=S.filter(s=>s.pid===p.id&&s.type==='test');
 const SLOTS={matin:'Déjeuner',midi:'Dîner',soir:'Souper',snack:'Collation'};
 const AU=k=>k==='snack'?'à la collation':'au '+SLOTS[k].toLowerCase();
 const HAND=[{k:'p',n:'Protéines',u:'paume',h:'viande, poisson, œufs, tofu',kc:130,pr:25},{k:'c',n:'Féculents',u:'poing',h:'pâtes, riz, pain, pommes de terre',kc:150,pr:4},{k:'v',n:'Légumes',u:'poing',h:'crus ou cuits',kc:30,pr:2},{k:'f',n:'Gras',u:'pouce',h:'huile, beurre, fromage, noix',kc:90,pr:1}];
-let hand={p:0,c:0,v:0,f:0},snackH=null;
+let hand={p:0,c:0,v:0,f:0},snackH=null,foodQ='',foodCat=null;
+const norm=t=>String(t).toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu,'');
+function foodList(){const q=norm(foodQ.trim());if(!q&&!foodCat)return '';
+  const L=FOODS.filter(f=>q?norm(f.n+' '+f.c).includes(q):f.c===foodCat).slice(0,30);
+  return L.map(f=>`<button data-a="food" data-i="${f.id}"><b>${esc(f.n)}</b> <span class="mut sm">· ${esc(f.u)} · ${f.kc} kcal</span></button>`).join('')+(q?`<button data-a="offSearch" style="color:var(--red);font-weight:600">${I('plus','i')} Chercher « ${esc(foodQ.trim())} » dans les produits emballés</button>`:'')+(q&&!L.length?'<p class="mut sm" style="margin:6px 0 0">Pas dans la liste des aliments courants.</p>':'')}
+const frq=v=>v===.5?'½':v===1.5?'1½':v===2.5?'2½':String(v);
 const SK='fill="#f2c9a8" stroke="#c48a64" stroke-width="2.5"';
 const DRAW_HAND={
  p:`<svg viewBox="0 0 120 110" role="img" aria-label="Paume avec un morceau de viande"><rect x="33" y="6" width="12" height="40" rx="6" ${SK}/><rect x="47" y="2" width="12" height="44" rx="6" ${SK}/><rect x="61" y="4" width="12" height="42" rx="6" ${SK}/><rect x="75" y="10" width="11" height="36" rx="5.5" ${SK}/><rect x="10" y="52" width="14" height="36" rx="7" transform="rotate(-38 17 70)" ${SK}/><rect x="30" y="38" width="58" height="62" rx="20" ${SK}/><rect x="37" y="50" width="44" height="40" rx="12" fill="#b9473d"/><path d="M44 60c8 4 20 4 30 0M44 72c8 4 20 4 30 0" stroke="#e48a7f" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`,
@@ -351,13 +356,14 @@ function vRepas(p){const n=needs(p),doc=mealDoc(p,mealDay),items=doc?doc.items:[
   ${n?`<div class="grid2"><div class="tile"><div class="k">Calories</div><div class="v">${tk.toLocaleString('fr-CH')}</div><div class="s">sur ${n.kc.toLocaleString('fr-CH')} kcal</div>${bar(tk,n.kc)}</div><div class="tile"><div class="k">Protéines</div><div class="v">${Math.round(tp)} g</div><div class="s">objectif ${n.pmin}–${n.pmax} g</div>${bar(tp,n.pmin)}</div></div>`:'<div class="card mut">Renseigne âge, taille et poids dans Moi → Mon profil pour voir tes objectifs.</div>'}
   <div class="seg" style="margin-top:14px">${Object.entries(SLOTS).map(([k,v])=>`<button class="${mealSlot===k?'on':''}" data-a="mSlot" data-v="${k}">${v}</button>`).join('')}</div>
   ${mealSlot==='snack'?`<div class="card row" style="flex-wrap:nowrap;padding:10px 14px"><span class="sp">Heure de la collation</span><input id="snackH" type="time" value="${snackH||nowHM()}" style="width:120px"></div>`:''}
+  <div class="card"><div class="row"><h2 class="sp" style="font-size:21px">Ajouter un aliment</h2><button class="chip" data-a="scan">${I('barcode')} Scanner</button></div><p class="mut xs" style="margin:2px 0 8px">Fruit, plat, snack… compté à l’unité, sans peser.</p>
+  <input id="fQ" placeholder="pomme, kebab, pizza, croissant…" autocomplete="off" enterkeyhint="search" value="${esc(foodQ)}">
+  <div class="quick" style="margin-top:8px">${[...new Set(FOODS.map(f=>f.c))].map(c=>`<button class="chip ${foodCat===c?'on':''}" data-a="fCat" data-v="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+  <div class="res" id="fRes">${foodList()}</div><div class="res" id="offRes"></div></div>
   <div class="card"><div class="row"><h2 class="sp" style="font-size:21px">Estimer avec la main</h2><button class="chip" data-a="help" data-k="main">${I('info')} Comment ?</button></div>
   ${HAND.map(x=>`<div class="row" style="flex-wrap:nowrap;padding:8px 0;border-top:1px solid var(--line)"><span class="sp"><b>${x.n}</b> <span class="mut sm">· ${x.u}s</span><br><span class="mut xs">${x.h}</span></span><div class="stp" style="width:132px;height:46px;flex:none"><button data-a="hand" data-k="${x.k}" data-v="-0.5" style="height:46px" aria-label="moins">−</button><input value="${kg(hand[x.k])}" readonly tabindex="-1" aria-label="${x.n}" style="height:46px"><button data-a="hand" data-k="${x.k}" data-v="0.5" style="height:46px" aria-label="plus">+</button></div></div>`).join('')}
   <button class="btn pri big" data-a="handAdd" style="margin-top:10px" ${ht.kcal?'':'disabled'}>${ht.kcal?`Ajouter ${AU(mealSlot)} · ≈ ${ht.kcal} kcal`:`Compte tes portions ${mealSlot==='snack'?'de la collation':'du '+sl.toLowerCase()}`}</button></div>
   ${fav.length||ySlot.length?`<div class="card"><h3>En un tap</h3>${ySlot.length?`<button class="btn ghost big" data-a="copyY" style="margin-top:8px">Reprendre ${mealSlot==='snack'?'la collation':'le '+sl.toLowerCase()} d’hier · ${ySlot.reduce((a,x)=>a+(+x.kcal||0),0)} kcal</button>`:''}${fav.length?`<div class="row" style="margin-top:10px">${fav.map((x,i)=>`<button class="chip" data-a="favAdd" data-i="${i}">${esc(x.n)} · ${x.kcal}</button>`).join('')}</div>`:''}</div>`:''}
-  <button class="btn dark big" data-a="scan" style="margin-bottom:12px">${I('barcode')} Scanner un code-barres</button>
-  <details class="card"><summary>${I('plus')} Produit emballé (recherche par nom)</summary>
-  <div class="row" style="flex-wrap:nowrap;margin-top:8px"><input id="offQ" placeholder="skyr, barre protéinée…" autocomplete="off" enterkeyhint="search"><button class="btn" data-a="offSearch" style="flex:none">Chercher</button></div><div class="res" id="offRes"></div></details>
   <details class="card"><summary>${I('plus')} Saisie libre (kcal connues)</summary><div class="grid3" style="margin-top:8px"><input id="qN" placeholder="Nom"><input id="qK" inputmode="numeric" placeholder="kcal"><input id="qP" inputmode="decimal" placeholder="prot. g"></div><button class="btn big" data-a="qAdd" style="margin-top:8px">Ajouter</button></details>
   ${items.length?`<div class="card" style="padding:6px 14px 10px">${journal}</div>`:'<div class="card empty"><b>Rien de noté</b>Commence par ton prochain repas.</div>'}`;
 }
@@ -366,7 +372,7 @@ function addMeal(x){const p=prof(),doc=mealDoc(p,mealDay)||{id:mealId(p,mealDay)
   if(it.slot==='snack')it.h=x.h||($('#snackH')?.value)||nowHM();
   addSession({...doc,items:[...doc.items,it]});render();toast('Ajouté '+AU(it.slot))}
 let offHits=[];
-async function offSearch(){const q=$('#offQ').value.trim();if(!q)return;const res=$('#offRes');res.innerHTML='<p class="mut">Recherche…</p>';
+async function offSearch(){const q=($('#fQ')||{}).value?.trim()||foodQ.trim();$('#fRes')&&($('#fRes').innerHTML='');if(!q)return;const res=$('#offRes');res.innerHTML='<p class="mut">Recherche…</p>';
   try{const r=await fetch('https://world.openfoodfacts.org/cgi/search.pl?search_simple=1&json=1&page_size=12&fields=product_name,brands,nutriments,serving_quantity&search_terms='+encodeURIComponent(q));const j=await r.json();
     offHits=(j.products||[]).filter(x=>x.product_name&&x.nutriments&&x.nutriments['energy-kcal_100g']!=null);
     res.innerHTML=offHits.length?offHits.map((x,i)=>`<button data-a="offPick" data-i="${i}"><b>${esc(x.product_name)}</b> <span class="mut sm">${esc(x.brands||'')} · ${Math.round(x.nutriments['energy-kcal_100g'])} kcal / ${kg(r2(x.nutriments.proteins_100g||0))} g P pour 100 g</span></button>`).join(''):'<p class="mut">Rien trouvé. Utilise la saisie rapide.</p>'}
@@ -567,12 +573,15 @@ async function lookupCode(code){sheet(`<h2>Code ${esc(code)}</h2><p class="mut">
     const x=j.product;if(j.status!==1||!x||!x.nutriments||x.nutriments['energy-kcal_100g']==null){sheet(`<h2>Produit inconnu</h2><p class="mut">Ce code-barres n’est pas (encore) dans la base Open Food Facts. Utilise la recherche par nom ou la saisie libre.</p><button class="btn big" data-a="close">OK</button>`);return}
     x.product_name=x.product_name||'Produit '+code;offHits=[x];A.offPick({dataset:{i:'0'}})}
   catch(e){sheet(`<h2>Pas de réseau</h2><p class="mut">La recherche du produit a besoin d’internet. Réessaie plus tard.</p><button class="btn big" data-a="close">OK</button>`)}}
+A.fCat=b=>{foodCat=foodCat===b.dataset.v?null:b.dataset.v;foodQ='';render()};
+A.food=b=>{const f=FOODS[+b.dataset.i];sheet(`<h2>${esc(f.n)}</h2><p class="mut sm">${esc(f.u)} ≈ ${f.kc} kcal${f.p>=3?' · '+kg(f.p)+' g de protéines':''}</p><h3 style="margin-top:12px">Combien ?</h3><div class="grid2" style="margin-top:8px">${[.5,1,1.5,2,3].map(q=>`<button class="tile" data-a="foodAdd" data-i="${f.id}" data-q="${q}"><div class="v" style="font-size:24px">${frq(q)}</div><div class="s">${Math.round(f.kc*q)} kcal${f.p>=3?' · '+kg(r2(f.p*q))+' g P':''}</div></button>`).join('')}</div>`)};
+A.foodAdd=b=>{const f=FOODS[+b.dataset.i],q=+b.dataset.q;closeSheet();foodQ='';addMeal({n:(q===1?'':frq(q)+' × ')+f.n,kcal:f.kc*q,p:f.p*q})};
 A.hand=b=>{const k=b.dataset.k;hand[k]=Math.max(0,Math.min(10,hand[k]+(+b.dataset.v)));const h=$('#snackH');if(h)snackH=h.value;render()};
 A.handAdd=()=>{const t=handTot();if(!t.kcal)return;const parts=HAND.filter(x=>hand[x.k]).map(x=>`${kg(hand[x.k])} ${x.u}${hand[x.k]>1?'s':''} ${x.n.toLowerCase()}`),h={...hand},hh=$('#snackH')?.value;hand={p:0,c:0,v:0,f:0};snackH=null;addMeal({n:parts.join(', '),kcal:t.kcal,p:t.p,hand:h,h:hh})};
 A.copyY=()=>{const p=prof(),y=new Date(mealDay+'T12:00');y.setDate(y.getDate()-1);const yd=mealDoc(p,dstr(y));if(!yd)return;const L=yd.items.filter(x=>(x.slot||'midi')===mealSlot);
   const doc=mealDoc(p,mealDay)||{id:mealId(p,mealDay),pid:p.id,ts:new Date(mealDay+'T12:00').getTime(),date:mealDay,type:'repas',items:[]};addSession({...doc,items:[...doc.items,...L.map(x=>({...x}))]});render();toast('Repris d’hier')};
 A.qAdd=()=>{const n=$('#qN').value.trim(),k=num($('#qK').value);if(!n||!k){toast('Nom et kcal nécessaires');return}addMeal({n,kcal:k,p:num($('#qP').value)})};
-A.favAdd=b=>{const x=vRepas.fav[+b.dataset.i];addMeal(x)};
+A.favAdd=b=>{const x=vRepas.fav[+b.dataset.i];addMeal({n:x.n,kcal:x.kcal,p:x.p,g:x.g})};
 A.mDel=b=>{const p=prof(),doc=JSON.parse(JSON.stringify(mealDoc(p,mealDay)));doc.items.splice(+b.dataset.i,1);addSession(doc);render()};
 A.exportCsv=()=>exportCsv(prof());
 A.exportJson=()=>download(`carnet-sauvegarde-${today()}.json`,JSON.stringify({P,S},null,1),'application/json');
@@ -598,7 +607,8 @@ document.addEventListener('change',ev=>{const t=ev.target;
   if(t.dataset.a==='optAwake'){LS.set('awake',t.checked);keepAwake(false);toast(t.checked?'Écran allumé pendant la séance':'Désactivé');return}
   if(t.dataset.a==='optClock'){LS.set('clock',t.checked);toast(t.checked?'Minuteur Horloge activé':'Désactivé');return}
   if(t.dataset.a==='shareTgl'){const on=t.checked;upd(p=>{p.shareProg=on;if(!on&&!p.program&&P.shared)p.program=JSON.parse(JSON.stringify(P.shared.program))});toast(on?'Programme commun activé':'Programme personnel')}});
-document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.id==='offQ'){ev.preventDefault();offSearch()}});
+document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.id==='fQ'){ev.preventDefault();offSearch()}});
+document.addEventListener('input',ev=>{if(ev.target.id==='fQ'){foodQ=ev.target.value;if(foodQ)foodCat=null;const r=$('#fRes');if(r)r.innerHTML=foodList();const o=$('#offRes');if(o)o.innerHTML=''}});
 document.addEventListener('focusout',()=>setTimeout(()=>{if(pending)render()},50));
 window.addEventListener('online',()=>{online=true;renderChrome();flush();refresh()});
 window.addEventListener('offline',()=>{online=false;renderChrome()});
