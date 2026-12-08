@@ -14,7 +14,7 @@ const fmtD=d=>new Date(d+'T12:00').toLocaleDateString('fr-CH',{weekday:'short',d
 const fmtDs=d=>new Date(d+'T12:00').toLocaleDateString('fr-CH',{day:'numeric',month:'short'});
 const kg=x=>(Math.round((+x||0)*100)/100).toString().replace('.',',');
 const isMuscu=s=>s.type==='muscu',isCardio=s=>s.type==='course'||s.type==='nage';
-const APP_V=9;
+const APP_V=10;
 const SB_URL='https://npknnrdiftonuvhswvcz.supabase.co',SB_KEY='sb_publishable_yUfE-yz8BdhrnhdbB-zpnQ_tgx8b6rr';
 
 /* ---------- État ---------- */
@@ -95,7 +95,7 @@ play:'<path d="M7 4l13 8-13 8z"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',check:'<
 info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/>',run:'<circle cx="14" cy="4.5" r="1.8"/><path d="M8 21l3-6 3 2v5M6 12l3-4 4 1 2 3 3 1"/>',swim:'<path d="M2 18c2 0 2-1.5 4-1.5s2 1.5 4 1.5 2-1.5 4-1.5 2 1.5 4 1.5 2-1.5 4-1.5"/><circle cx="16" cy="7" r="2"/><path d="M5 14l4-5 4 2"/>',
 shield:'<path d="M12 3l7 3v6c0 4-3 7.5-7 9-4-1.5-7-5-7-9V6z"/>',list:'<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',pill:'<path d="M10.5 3.5a5 5 0 0 1 7 7l-7 7a5 5 0 0 1-7-7z"/><path d="M8.5 8.5l7 7"/>',history:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>',
 download:'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',sliders:'<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',swap:'<path d="M4 8h13l-3-3M20 16H7l3 3"/>',alert:'<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.01"/>',
-trophy:'<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8"/>',flame:'<path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-3 2-4 2-6 2 1 3 3 3 3s0-4 0-7z"/>',dumbbell:'<path d="M6 7v10M18 7v10M3 9v6M21 9v6M6 12h12"/>',scale:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 10a4 4 0 0 1 6 0l-2 2"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>'};
+trophy:'<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8"/>',flame:'<path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-3 2-4 2-6 2 1 3 3 3 3s0-4 0-7z"/>',dumbbell:'<path d="M6 7v10M18 7v10M3 9v6M21 9v6M6 12h12"/>',scale:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 10a4 4 0 0 1 6 0l-2 2"/>',barcode:'<path d="M4 6v12M7 6v12M11 6v12M14 6v12M18 6v12M20 6v12"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>'};
 const I=(n,c='i')=>`<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true">${IP[n]||''}</svg>`;
 const HELP={
  progression:['Comment l’app choisit tes charges','Quand toutes tes séries atteignent le haut de la fourchette, l’app propose d’augmenter la charge au prochain palier disponible. Après deux séances sous la fourchette, elle propose une décharge de 10 %, puis on remonte. Le temps de repos s’ajuste selon tes réponses « trop court / trop long ».'],
@@ -108,7 +108,7 @@ const HELP={
 const help=k=>`<button class="ibtn" data-a="help" data-k="${k}" aria-label="Explication">${I('info')}</button>`;
 function toast(m){const t=$('#toast');t.innerHTML='<div class="toast"></div>';t.firstChild.textContent=m;clearTimeout(toast.t);toast.t=setTimeout(()=>t.innerHTML='',2400)}
 function sheet(html){$('#sheetIn').innerHTML=html;$('#sheet').classList.add('open');$('#sheetIn').scrollTop=0}
-function closeSheet(){$('#sheet').classList.remove('open')}
+function closeSheet(){$('#sheet').classList.remove('open');if(typeof stopScan==='function')stopScan()}
 const TABS=[['auj','Aujourd’hui','home'],['progres','Progrès','chart'],['repas','Repas','food'],['moi','Moi','user']];
 const PAGES={profil:'Mon profil',programme:'Programme',grenadier:'Objectif grenadier',nutrition:'Nutrition et suppléments',historique:'Historique',reglages:'Réglages',donnees:'Mes données et compte'};
 const inFocus=()=>!!(focus&&act&&act.pid===pid&&tab==='auj');
@@ -315,6 +315,24 @@ const SLOTS={matin:'Déjeuner',midi:'Dîner',soir:'Souper',snack:'Collation'};
 const AU=k=>k==='snack'?'à la collation':'au '+SLOTS[k].toLowerCase();
 const HAND=[{k:'p',n:'Protéines',u:'paume',h:'viande, poisson, œufs, tofu',kc:130,pr:25},{k:'c',n:'Féculents',u:'poing',h:'pâtes, riz, pain, pommes de terre',kc:150,pr:4},{k:'v',n:'Légumes',u:'poing',h:'crus ou cuits',kc:30,pr:2},{k:'f',n:'Gras',u:'pouce',h:'huile, beurre, fromage, noix',kc:90,pr:1}];
 let hand={p:0,c:0,v:0,f:0},snackH=null;
+const SK='fill="#f2c9a8" stroke="#c48a64" stroke-width="2.5"';
+const DRAW_HAND={
+ p:`<svg viewBox="0 0 120 110" role="img" aria-label="Paume avec un morceau de viande"><rect x="33" y="6" width="12" height="40" rx="6" ${SK}/><rect x="47" y="2" width="12" height="44" rx="6" ${SK}/><rect x="61" y="4" width="12" height="42" rx="6" ${SK}/><rect x="75" y="10" width="11" height="36" rx="5.5" ${SK}/><rect x="10" y="52" width="14" height="36" rx="7" transform="rotate(-38 17 70)" ${SK}/><rect x="30" y="38" width="58" height="62" rx="20" ${SK}/><rect x="37" y="50" width="44" height="40" rx="12" fill="#b9473d"/><path d="M44 60c8 4 20 4 30 0M44 72c8 4 20 4 30 0" stroke="#e48a7f" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`,
+ c:`<svg viewBox="0 0 120 110" role="img" aria-label="Poing à côté d’un tas de riz"><rect x="10" y="22" width="56" height="62" rx="24" ${SK}/><path d="M22 34h30M22 48h32M22 62h30" stroke="#c48a64" stroke-width="2.5" stroke-linecap="round"/><rect x="50" y="40" width="20" height="30" rx="10" ${SK}/><ellipse cx="92" cy="74" rx="24" ry="22" fill="#f3ecd9" stroke="#cbbd96" stroke-width="2.5"/><g fill="#d9cba3"><circle cx="84" cy="68" r="2"/><circle cx="94" cy="62" r="2"/><circle cx="100" cy="74" r="2"/><circle cx="88" cy="80" r="2"/><circle cx="96" cy="84" r="2"/></g></svg>`,
+ v:`<svg viewBox="0 0 120 110" role="img" aria-label="Poing à côté de légumes"><rect x="10" y="22" width="56" height="62" rx="24" ${SK}/><path d="M22 34h30M22 48h32M22 62h30" stroke="#c48a64" stroke-width="2.5" stroke-linecap="round"/><rect x="50" y="40" width="20" height="30" rx="10" ${SK}/><circle cx="88" cy="56" r="13" fill="#4e9a4a"/><circle cx="100" cy="68" r="12" fill="#5fae58"/><circle cx="84" cy="74" r="12" fill="#3f8a3c"/><rect x="88" y="78" width="6" height="16" rx="3" fill="#7a5a3a"/></svg>`,
+ f:`<svg viewBox="0 0 120 110" role="img" aria-label="Pouce à côté d’un morceau de beurre"><rect x="30" y="10" width="26" height="74" rx="13" ${SK}/><rect x="34" y="14" width="18" height="18" rx="7" fill="#fbe3d3" stroke="#c48a64" stroke-width="2"/><path d="M28 84c0 14 34 14 34 0" ${SK}/><rect x="72" y="46" width="34" height="26" rx="5" fill="#f7dc6f" stroke="#d1b448" stroke-width="2.5"/><path d="M72 54h34" stroke="#d1b448" stroke-width="2"/></svg>`};
+function handSheet(){const p=prof(),n=needs(p),per=n?Math.round(n.kc/4/10)*10:null;
+  sheet(`<h2>La technique de la main</h2><p class="mut" style="margin:6px 0 12px">Pas de balance : ta main sert de mesure. Elle est proportionnelle à ton corps, et tu l’as toujours avec toi.</p>
+  <div class="grid2">${HAND.map(x=>`<div class="card" style="margin:0;padding:10px;background:var(--card2);box-shadow:none"><div style="background:#fff;border-radius:12px;padding:6px">${DRAW_HAND[x.k]}</div><b style="display:block;margin-top:6px">1 ${x.u} · ${x.n.toLowerCase()}</b><span class="xs mut">≈ ${x.kc} kcal${x.pr>=5?' · '+x.pr+' g prot.':''}</span><br><span class="xs">${x.h}</span></div>`).join('')}</div>
+  <h3 style="margin-top:16px">Comment mesurer</h3><ul class="cues sm">
+  <li><b>Paume</b> : la taille et l’épaisseur de ta paume, sans les doigts (un steak, un filet de poisson, 2-3 œufs).</li>
+  <li><b>Poing</b> : le volume de ton poing fermé (une bonne portion de pâtes ou de riz cuits, une grosse pomme de terre).</li>
+  <li><b>Pouce</b> : la taille de ton pouce entier (une cuillère à soupe d’huile, un morceau de fromage, une poignée de noix).</li>
+  <li>Une portion plus petite ou plus grande ? Utilise les demi-portions.</li></ul>
+  <h3 style="margin-top:14px">Exemple : une assiette de dîner</h3><p class="sm" style="margin:4px 0">1 paume de poulet + 1½ poing de riz + 1 poing de légumes + 1 pouce d’huile ≈ <b>${130+225+30+90} kcal</b>, 34 g de protéines.</p>
+  ${per?(()=>{const pp=per>=700?2:1.5,ff=per>=700?1.5:1,cc=Math.max(1,Math.round((per-pp*130-30-ff*90)/150*2)/2),tot=pp*130+cc*150+30+ff*90,fr=v=>String(v).replace('.5','½').replace(/^0½/,'½');return `<p class="goal up sm">Pour ton objectif (≈ ${per} kcal par repas sur 4 repas) : <b>${fr(pp)} paume${pp>1?'s':''}</b> de protéines, <b>${fr(cc)} poing${cc>1?'s':''}</b> de féculents, 1 poing de légumes et <b>${fr(ff)} pouce${ff>1?'s':''}</b> de gras ≈ ${tot} kcal.</p>`})():''}
+  <p class="mut xs">Valeurs moyennes pour un homme adulte : c’est une estimation (±20 %). L’évolution de ton poids dira s’il faut ajuster.</p>
+  <button class="btn big" data-a="close" style="margin-top:6px">Compris</button>`)}
 const nowHM=()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
 const autoSlot=()=>{const h=new Date().getHours()+new Date().getMinutes()/60;return h<10.5?'matin':h<14.5?'midi':h>=17.5&&h<22?'soir':'snack'};
 const handTot=()=>HAND.reduce((a,x)=>({kcal:a.kcal+hand[x.k]*x.kc,p:a.p+hand[x.k]*x.pr}),{kcal:0,p:0});
@@ -333,10 +351,11 @@ function vRepas(p){const n=needs(p),doc=mealDoc(p,mealDay),items=doc?doc.items:[
   ${n?`<div class="grid2"><div class="tile"><div class="k">Calories</div><div class="v">${tk.toLocaleString('fr-CH')}</div><div class="s">sur ${n.kc.toLocaleString('fr-CH')} kcal</div>${bar(tk,n.kc)}</div><div class="tile"><div class="k">Protéines</div><div class="v">${Math.round(tp)} g</div><div class="s">objectif ${n.pmin}–${n.pmax} g</div>${bar(tp,n.pmin)}</div></div>`:'<div class="card mut">Renseigne âge, taille et poids dans Moi → Mon profil pour voir tes objectifs.</div>'}
   <div class="seg" style="margin-top:14px">${Object.entries(SLOTS).map(([k,v])=>`<button class="${mealSlot===k?'on':''}" data-a="mSlot" data-v="${k}">${v}</button>`).join('')}</div>
   ${mealSlot==='snack'?`<div class="card row" style="flex-wrap:nowrap;padding:10px 14px"><span class="sp">Heure de la collation</span><input id="snackH" type="time" value="${snackH||nowHM()}" style="width:120px"></div>`:''}
-  <div class="card"><div class="row"><h2 class="sp" style="font-size:21px">Estimer avec la main</h2><button class="link" data-a="help" data-k="main">Comment ?</button></div>
+  <div class="card"><div class="row"><h2 class="sp" style="font-size:21px">Estimer avec la main</h2><button class="chip" data-a="help" data-k="main">${I('info')} Comment ?</button></div>
   ${HAND.map(x=>`<div class="row" style="flex-wrap:nowrap;padding:8px 0;border-top:1px solid var(--line)"><span class="sp"><b>${x.n}</b> <span class="mut sm">· ${x.u}s</span><br><span class="mut xs">${x.h}</span></span><div class="stp" style="width:132px;height:46px;flex:none"><button data-a="hand" data-k="${x.k}" data-v="-0.5" style="height:46px" aria-label="moins">−</button><input value="${kg(hand[x.k])}" readonly tabindex="-1" aria-label="${x.n}" style="height:46px"><button data-a="hand" data-k="${x.k}" data-v="0.5" style="height:46px" aria-label="plus">+</button></div></div>`).join('')}
   <button class="btn pri big" data-a="handAdd" style="margin-top:10px" ${ht.kcal?'':'disabled'}>${ht.kcal?`Ajouter ${AU(mealSlot)} · ≈ ${ht.kcal} kcal`:`Compte tes portions ${mealSlot==='snack'?'de la collation':'du '+sl.toLowerCase()}`}</button></div>
   ${fav.length||ySlot.length?`<div class="card"><h3>En un tap</h3>${ySlot.length?`<button class="btn ghost big" data-a="copyY" style="margin-top:8px">Reprendre ${mealSlot==='snack'?'la collation':'le '+sl.toLowerCase()} d’hier · ${ySlot.reduce((a,x)=>a+(+x.kcal||0),0)} kcal</button>`:''}${fav.length?`<div class="row" style="margin-top:10px">${fav.map((x,i)=>`<button class="chip" data-a="favAdd" data-i="${i}">${esc(x.n)} · ${x.kcal}</button>`).join('')}</div>`:''}</div>`:''}
+  <button class="btn dark big" data-a="scan" style="margin-bottom:12px">${I('barcode')} Scanner un code-barres</button>
   <details class="card"><summary>${I('plus')} Produit emballé (recherche par nom)</summary>
   <div class="row" style="flex-wrap:nowrap;margin-top:8px"><input id="offQ" placeholder="skyr, barre protéinée…" autocomplete="off" enterkeyhint="search"><button class="btn" data-a="offSearch" style="flex:none">Chercher</button></div><div class="res" id="offRes"></div></details>
   <details class="card"><summary>${I('plus')} Saisie libre (kcal connues)</summary><div class="grid3" style="margin-top:8px"><input id="qN" placeholder="Nom"><input id="qK" inputmode="numeric" placeholder="kcal"><input id="qP" inputmode="decimal" placeholder="prot. g"></div><button class="btn big" data-a="qAdd" style="margin-top:8px">Ajouter</button></details>
@@ -451,7 +470,7 @@ A.who=b=>{pid=b.dataset.id;LS.set('pid',pid);loadAct();tmr=null;seance.day=null;
 A.tab=b=>{tab=b.dataset.id;page=tab===('moi')&&tab===LS.get('tab')?null:page;if(tab!=='moi')page=null;LS.set('tab',tab);render(true);window.scrollTo(0,0)};
 A.close=()=>closeSheet();
 A.seg=b=>{seg=b.dataset.v;render(true)};
-A.help=b=>{const h=HELP[b.dataset.k];sheet(`<h2>${h[0]}</h2><p style="margin:10px 0 16px">${h[1]}</p><button class="btn big" data-a="close">Compris</button>`)};
+A.help=b=>{if(b.dataset.k==='main'){handSheet();return}const h=HELP[b.dataset.k];sheet(`<h2>${h[0]}</h2><p style="margin:10px 0 16px">${h[1]}</p><button class="btn big" data-a="close">Compris</button>`)};
 A.goPage=b=>{tab='moi';page=b.dataset.p;LS.set('tab',tab);render(true);window.scrollTo(0,0)};
 A.pageBack=()=>{page=null;render(true);window.scrollTo(0,0)};
 A.goRepas=()=>{tab='repas';LS.set('tab',tab);render(true);window.scrollTo(0,0)};
@@ -533,6 +552,21 @@ A.offPick=b=>{const x=offHits[+b.dataset.i],n=x.nutriments,sv=+x.serving_quantit
   sheet(`<h2>${esc(x.product_name)}</h2><p class="mut sm">${Math.round(k100)} kcal · ${kg(r2(p100))} g de protéines pour 100 g</p><h3 style="margin-top:12px">Combien ?</h3><div class="grid2" style="margin-top:8px">${opts.map(o=>`<button class="tile" data-a="offAdd" data-i="${b.dataset.i}" data-g="${o.g}"><div class="v" style="font-size:22px">${o.f===1?(sv?'1 portion':'100 g'):(o.f===.5?'½':o.f===1.5?'1½':'2')+(sv?' portions':' × 100 g')}</div><div class="s">${o.g} g · ${Math.round(k100*o.g/100)} kcal</div></button>`).join('')}</div>
   <details style="margin-top:10px"><summary>Je connais le poids exact</summary><div class="row" style="flex-wrap:nowrap;margin-top:6px"><input id="offG" inputmode="numeric" placeholder="grammes"><button class="btn pri" data-a="offAdd" data-i="${b.dataset.i}" style="flex:none">Ajouter</button></div></details>`)};
 A.offAdd=b=>{const x=offHits[+b.dataset.i],n=x.nutriments,g=+b.dataset.g||num($('#offG')?.value)||100;addMeal({n:x.product_name,kcal:n['energy-kcal_100g']*g/100,p:(n.proteins_100g||0)*g/100,g});closeSheet()};
+let scanner=null;
+function loadScript(src){return new Promise((ok,ko)=>{if(window.Html5Qrcode)return ok();const t=document.createElement('script');t.src=src;t.onload=ok;t.onerror=ko;document.head.appendChild(t)})}
+async function stopScan(){if(scanner){try{await scanner.stop()}catch(e){}try{scanner.clear()}catch(e){}scanner=null}}
+A.scan=async()=>{sheet(`<h2>Scanner un code-barres</h2><p class="mut sm">Vise le code-barres du produit, bien éclairé.</p><div id="reader" style="width:100%;border-radius:14px;overflow:hidden;background:#000;min-height:240px;margin:10px 0"></div><p class="mut xs" id="scanMsg">Ouverture de la caméra…</p><button class="btn ghost big" data-a="scanStop">Annuler</button>`);
+  try{await loadScript('js/vendor/html5-qrcode.min.js');const F=window.Html5QrcodeSupportedFormats;
+    scanner=new Html5Qrcode('reader',{formatsToSupport:[F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E],verbose:false});
+    await scanner.start({facingMode:'environment'},{fps:10,qrbox:{width:260,height:140}},async code=>{await stopScan();lookupCode(code)},()=>{});
+    const m=$('#scanMsg');if(m)m.textContent='Recherche du code-barres…'}
+  catch(e){const m=$('#scanMsg');if(m)m.textContent='Caméra indisponible. Autorise l’accès à la caméra pour Safari dans Réglages → Safari → Appareil photo, puis réessaie.';}};
+A.scanStop=async()=>{await stopScan();closeSheet()};
+async function lookupCode(code){sheet(`<h2>Code ${esc(code)}</h2><p class="mut">Recherche du produit…</p>`);
+  try{const r=await fetch('https://world.openfoodfacts.org/api/v2/product/'+encodeURIComponent(code)+'.json?fields=product_name,brands,nutriments,serving_quantity');const j=await r.json();
+    const x=j.product;if(j.status!==1||!x||!x.nutriments||x.nutriments['energy-kcal_100g']==null){sheet(`<h2>Produit inconnu</h2><p class="mut">Ce code-barres n’est pas (encore) dans la base Open Food Facts. Utilise la recherche par nom ou la saisie libre.</p><button class="btn big" data-a="close">OK</button>`);return}
+    x.product_name=x.product_name||'Produit '+code;offHits=[x];A.offPick({dataset:{i:'0'}})}
+  catch(e){sheet(`<h2>Pas de réseau</h2><p class="mut">La recherche du produit a besoin d’internet. Réessaie plus tard.</p><button class="btn big" data-a="close">OK</button>`)}}
 A.hand=b=>{const k=b.dataset.k;hand[k]=Math.max(0,Math.min(10,hand[k]+(+b.dataset.v)));const h=$('#snackH');if(h)snackH=h.value;render()};
 A.handAdd=()=>{const t=handTot();if(!t.kcal)return;const parts=HAND.filter(x=>hand[x.k]).map(x=>`${kg(hand[x.k])} ${x.u}${hand[x.k]>1?'s':''} ${x.n.toLowerCase()}`),h={...hand},hh=$('#snackH')?.value;hand={p:0,c:0,v:0,f:0};snackH=null;addMeal({n:parts.join(', '),kcal:t.kcal,p:t.p,hand:h,h:hh})};
 A.copyY=()=>{const p=prof(),y=new Date(mealDay+'T12:00');y.setDate(y.getDate()-1);const yd=mealDoc(p,dstr(y));if(!yd)return;const L=yd.items.filter(x=>(x.slot||'midi')===mealSlot);
