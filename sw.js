@@ -1,6 +1,6 @@
 /* Cache hors-ligne du Carnet */
-const V='carnet-v8';
-const SHELL=['./','index.html','css/app.css?v=8','js/data.js?v=8','js/app.js?v=8','manifest.json','icon-180.png','icon-192.png','img/none.svg',
+const V='carnet-v9';
+const SHELL=['./','index.html','css/app.css?v=9','js/data.js?v=9','js/app.js?v=9','manifest.json','icon-180.png','icon-192.png','img/none.svg',
  'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.1/dist/umd/supabase.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>Promise.all(SHELL.map(u=>c.add(u).catch(()=>{})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});

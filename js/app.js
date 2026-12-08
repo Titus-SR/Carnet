@@ -14,11 +14,11 @@ const fmtD=d=>new Date(d+'T12:00').toLocaleDateString('fr-CH',{weekday:'short',d
 const fmtDs=d=>new Date(d+'T12:00').toLocaleDateString('fr-CH',{day:'numeric',month:'short'});
 const kg=x=>(Math.round((+x||0)*100)/100).toString().replace('.',',');
 const isMuscu=s=>s.type==='muscu',isCardio=s=>s.type==='course'||s.type==='nage';
-const APP_V=8;
+const APP_V=9;
 const SB_URL='https://npknnrdiftonuvhswvcz.supabase.co',SB_KEY='sb_publishable_yUfE-yz8BdhrnhdbB-zpnQ_tgx8b6rr';
 
 /* ---------- État ---------- */
-let allRecs=false,db=null,P={},S=[],pid=LS.get('pid')||'p1',tab=['auj','progres','repas','moi'].includes(LS.get('tab'))?LS.get('tab'):'auj',seg='force',page=null,focus=!!LS.get('focus'),histAll=false,act=null,tmr=null,tick=null,pending=false,progEx=null,metric='e1',cmp=false,gT='pompes',mealDay=today(),mealSlot='midi',online=navigator.onLine,authed=!!LS.get('authed'),loginEmail=LS.get('loginEmail')||'',status='';
+let allRecs=false,db=null,P={},S=[],pid=LS.get('pid')||'p1',tab=['auj','progres','repas','moi'].includes(LS.get('tab'))?LS.get('tab'):'auj',seg='force',page=null,focus=!!LS.get('focus'),histAll=false,act=null,tmr=null,tick=null,pending=false,progEx=null,metric='e1',cmp=false,gT='pompes',mealDay=today(),mealSlot=(()=>{const h=new Date().getHours()+new Date().getMinutes()/60;return h<10.5?'matin':h<14.5?'midi':h>=17.5&&h<22?'soir':'snack'})(),online=navigator.onLine,authed=!!LS.get('authed'),loginEmail=LS.get('loginEmail')||'',status='';
 const CH={};
 const prof=()=>P[pid];
 const actKey=()=>'act_'+pid;
@@ -103,6 +103,7 @@ const HELP={
  muscle:['Séries par muscle','Chaque série compte pour les muscles principaux, et une demi-série pour les secondaires. Pour la prise de masse, le repère est d’environ 10 à 20 séries par muscle et par semaine : plus de volume donne plus de croissance, avec des gains de plus en plus faibles.'],
  e1rm:['1RM estimé','La charge que tu pourrais soulever une seule fois, calculée à partir de ta meilleure série (formule d’Epley). Elle permet de comparer des séries à nombre de répétitions différent. Les échauffements sont exclus.'],
  grenadier:['D’où viennent ces repères ?','Ce sont les minimums du test de présélection d’un détachement des forces spéciales suisses (dét. spéc. PM). Les critères exacts pour grenadier sont à confirmer au recrutement. Refais les tests toutes les 8 à 12 semaines, dans les mêmes conditions.'],
+ main:['Estimer avec la main','Pas besoin de peser : ta main sert de mesure, et elle grandit avec toi. Une paume (épaisseur et taille de ta paume) de viande ou poisson ≈ 25 g de protéines. Un poing de féculents cuits ≈ 150 kcal. Un poing de légumes ≈ 30 kcal. Un pouce de gras (huile, beurre, fromage) ≈ 90 kcal. C’est approximatif, mais régulier : c’est l’évolution de ton poids qui dira s’il faut manger plus.'],
  nutri:['Calcul des calories','Besoins de base selon Mifflin-St Jeor (âge, taille, poids, sexe), multipliés par ton niveau d’activité, plus ou moins un ajustement selon l’objectif. C’est un point de départ : si ton poids ne bouge pas en 2 semaines, ajoute environ 150 kcal.']};
 const help=k=>`<button class="ibtn" data-a="help" data-k="${k}" aria-label="Explication">${I('info')}</button>`;
 function toast(m){const t=$('#toast');t.innerHTML='<div class="toast"></div>';t.firstChild.textContent=m;clearTimeout(toast.t);toast.t=setTimeout(()=>t.innerHTML='',2400)}
@@ -310,31 +311,44 @@ function vGren(p){const tests=S.filter(s=>s.pid===p.id&&s.type==='test');
   <div class="card"><h3>Conseil</h3><p class="mut">Refais les tests toutes les 8 à 12 semaines, toujours dans les mêmes conditions (même heure, reposé, même ordre).</p></div>`}
 
 /* ---------- Vue Repas ---------- */
-const SLOTS={matin:'Petit-déj',midi:'Midi',soir:'Soir',snack:'Collation'};
+const SLOTS={matin:'Déjeuner',midi:'Dîner',soir:'Souper',snack:'Collation'};
+const AU=k=>k==='snack'?'à la collation':'au '+SLOTS[k].toLowerCase();
+const HAND=[{k:'p',n:'Protéines',u:'paume',h:'viande, poisson, œufs, tofu',kc:130,pr:25},{k:'c',n:'Féculents',u:'poing',h:'pâtes, riz, pain, pommes de terre',kc:150,pr:4},{k:'v',n:'Légumes',u:'poing',h:'crus ou cuits',kc:30,pr:2},{k:'f',n:'Gras',u:'pouce',h:'huile, beurre, fromage, noix',kc:90,pr:1}];
+let hand={p:0,c:0,v:0,f:0},snackH=null;
+const nowHM=()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+const autoSlot=()=>{const h=new Date().getHours()+new Date().getMinutes()/60;return h<10.5?'matin':h<14.5?'midi':h>=17.5&&h<22?'soir':'snack'};
+const handTot=()=>HAND.reduce((a,x)=>({kcal:a.kcal+hand[x.k]*x.kc,p:a.p+hand[x.k]*x.pr}),{kcal:0,p:0});
 const mealId=(p,d)=>`repas-${p.id}-${d}`;
 const mealDoc=(p,d)=>S.find(s=>s.id===mealId(p,d));
 function needs(p){if(!p.age||!p.h||!p.kg)return null;const bmr=10*p.kg+6.25*p.h-5*p.age+(p.sex==='F'?-161:5),tdee=bmr*(1.45+0.05*(+p.days||2)),add={masse:300,hybride:250,seche:-400}[p.goal]||0;return {kc:Math.round((tdee+add)/50)*50,tdee:Math.round(tdee/50)*50,add,pmin:Math.round(p.kg*1.6),pmax:Math.round(p.kg*2.2)}}
 function vRepas(p){const n=needs(p),doc=mealDoc(p,mealDay),items=doc?doc.items:[],tk=items.reduce((a,x)=>a+(+x.kcal||0),0),tp=items.reduce((a,x)=>a+(+x.p||0),0);
-  const recent={};for(const s of S)if(s.pid===p.id&&s.type==='repas')for(const x of s.items){const k=x.n.toLowerCase();recent[k]=recent[k]||{...x,c:0};recent[k].c++}
-  const fav=Object.values(recent).sort((a,b)=>b.c-a.c).slice(0,10);vRepas.fav=fav;
-  const wk=[];for(let i=0;i<7;i++){const d=new Date();d.setDate(d.getDate()-i);const m=mealDoc(p,dstr(d));if(m&&m.items.length)wk.push(m.items.reduce((a,x)=>a+(+x.kcal||0),0))}
-  const bar=(v,t)=>`<div class="meter ${t&&v>=t*.95?'ok':''}" style="height:12px;margin:4px 0 8px"><i style="width:${t?Math.min(100,100*v/t):0}%"></i></div>`;
-  return `<div class="card"><div class="row"><button class="chip" data-a="mDay" data-v="-1" aria-label="Jour précédent">◀</button><h2 class="sp" style="text-align:center;font-size:22px">${mealDay===today()?'Aujourd’hui':fmtD(mealDay)}</h2><button class="chip" data-a="mDay" data-v="1" aria-label="Jour suivant" ${mealDay===today()?'disabled style="opacity:.3"':''}>▶</button></div>
-  ${n?`<div class="row" style="margin-top:10px"><span class="num big">${tk}</span><span class="mut">/ ${n.kc} kcal</span></div>${bar(tk,n.kc)}<div class="row"><span class="num" style="font-size:28px">${Math.round(tp)} g</span><span class="mut">de protéines · objectif ${n.pmin}–${n.pmax} g</span></div>${bar(tp,n.pmin)}`:'<p class="mut">Renseigne âge, taille et poids dans Profil pour voir tes objectifs.</p>'}
-  ${wk.length>1?`<p class="mut sm">Moyenne des ${wk.length} derniers jours saisis : ${Math.round(wk.reduce((a,b)=>a+b,0)/wk.length)} kcal.</p>`:''}</div>
-  <div class="card"><h3>Ajouter</h3><div class="row" style="margin:8px 0">${Object.entries(SLOTS).map(([k,v])=>`<button class="chip ${mealSlot===k?'on':''}" data-a="mSlot" data-v="${k}">${v}</button>`).join('')}</div>
-  <div class="row" style="flex-wrap:nowrap"><input id="offQ" placeholder="Aliment (skyr, riz…)" autocomplete="off" enterkeyhint="search"><button class="btn" data-a="offSearch" style="flex:none">Chercher</button></div>
-  <div class="res" id="offRes"></div>
-  <details style="margin-top:10px"><summary class="mut" style="min-height:40px;padding-top:8px">Saisie rapide (nom, kcal, protéines)</summary>
-  <div class="grid3" style="margin-top:8px"><input id="qN" placeholder="Nom"><input id="qK" inputmode="numeric" placeholder="kcal"><input id="qP" inputmode="decimal" placeholder="prot. (g)"></div><button class="btn pri big" data-a="qAdd" style="margin-top:8px">Ajouter</button></details>
-  ${fav.length?`<p class="mut sm" style="margin:12px 0 4px">Tes habituels (un tap pour ajouter)</p><div class="row">${fav.map((x,i)=>`<button class="chip" data-a="favAdd" data-i="${i}">${esc(x.n)} · ${x.kcal}</button>`).join('')}</div>`:''}</div>
-  <div class="card"><h3>Journal du jour</h3>${items.length?Object.entries(SLOTS).map(([k,v])=>{const L=items.map((x,i)=>({...x,i})).filter(x=>(x.slot||'midi')===k);return L.length?`<p class="mut sm" style="margin:10px 0 2px">${v}</p>`+L.map(x=>`<div class="meal"><span class="sp">${esc(x.n)}${x.g?` <span class="mut sm">${x.g} g</span>`:''}</span><span class="num" style="font-size:18px">${x.kcal}</span><span class="mut sm">kcal · ${kg(x.p)} g P</span><button class="chip" data-a="mDel" data-i="${x.i}" aria-label="Supprimer">✕</button></div>`).join(''):''}).join(''):'<p class="mut">Rien de noté pour ce jour.</p>'}</div>`;
+  const recent={};for(const s of S)if(s.pid===p.id&&s.type==='repas')for(const x of s.items){if(x.hand)continue;const k=x.n.toLowerCase();recent[k]=recent[k]||{...x,c:0};recent[k].c++}
+  const fav=Object.values(recent).sort((a,b)=>b.c-a.c).slice(0,8);vRepas.fav=fav;
+  const y=new Date(mealDay+'T12:00');y.setDate(y.getDate()-1);const yd=mealDoc(p,dstr(y)),ySlot=yd?yd.items.filter(x=>(x.slot||'midi')===mealSlot):[];
+  const bar=(v,t)=>`<div class="meter ${t&&v>=t*.95?'ok':''}" style="height:10px;margin-top:6px"><i style="width:${t?Math.min(100,100*v/t):0}%"></i></div>`;
+  const ht=handTot(),sl=SLOTS[mealSlot];
+  const journal=Object.entries(SLOTS).map(([k,v])=>{const L=items.map((x,i)=>({...x,i})).filter(x=>(x.slot||'midi')===k).sort((a,b)=>(a.h||'').localeCompare(b.h||''));if(!L.length)return '';
+    return `<div class="sec" style="margin-top:12px"><h2 style="font-size:18px">${v}</h2><span class="mut sm">${L.reduce((a,x)=>a+(+x.kcal||0),0)} kcal</span></div>`+L.map(x=>`<div class="meal"><span class="sp">${x.h?`<b class="num" style="font-size:16px">${esc(x.h)}</b> · `:''}${esc(x.n)}${x.g?` <span class="mut sm">${x.g} g</span>`:''}${x.hand?' <span class="tag">estimé</span>':''}</span><span class="num" style="font-size:18px">${x.kcal}</span><span class="mut xs">kcal<br>${kg(x.p)} g P</span><button class="chip" data-a="mDel" data-i="${x.i}" aria-label="Supprimer" style="min-height:34px;padding:0 10px">${I('x')}</button></div>`).join('')}).join('');
+  return `<div class="row" style="margin:4px 0 10px;flex-wrap:nowrap"><button class="chip" data-a="mDay" data-v="-1" aria-label="Jour précédent">${I('back')}</button><h2 class="sp" style="text-align:center;font-size:24px">${mealDay===today()?'Aujourd’hui':fmtD(mealDay)}</h2><button class="chip" data-a="mDay" data-v="1" aria-label="Jour suivant" ${mealDay===today()?'style="visibility:hidden"':''}>${I('chev')}</button></div>
+  ${n?`<div class="grid2"><div class="tile"><div class="k">Calories</div><div class="v">${tk.toLocaleString('fr-CH')}</div><div class="s">sur ${n.kc.toLocaleString('fr-CH')} kcal</div>${bar(tk,n.kc)}</div><div class="tile"><div class="k">Protéines</div><div class="v">${Math.round(tp)} g</div><div class="s">objectif ${n.pmin}–${n.pmax} g</div>${bar(tp,n.pmin)}</div></div>`:'<div class="card mut">Renseigne âge, taille et poids dans Moi → Mon profil pour voir tes objectifs.</div>'}
+  <div class="seg" style="margin-top:14px">${Object.entries(SLOTS).map(([k,v])=>`<button class="${mealSlot===k?'on':''}" data-a="mSlot" data-v="${k}">${v}</button>`).join('')}</div>
+  ${mealSlot==='snack'?`<div class="card row" style="flex-wrap:nowrap;padding:10px 14px"><span class="sp">Heure de la collation</span><input id="snackH" type="time" value="${snackH||nowHM()}" style="width:120px"></div>`:''}
+  <div class="card"><div class="row"><h2 class="sp" style="font-size:21px">Estimer avec la main</h2><button class="link" data-a="help" data-k="main">Comment ?</button></div>
+  ${HAND.map(x=>`<div class="row" style="flex-wrap:nowrap;padding:8px 0;border-top:1px solid var(--line)"><span class="sp"><b>${x.n}</b> <span class="mut sm">· ${x.u}s</span><br><span class="mut xs">${x.h}</span></span><div class="stp" style="width:132px;height:46px;flex:none"><button data-a="hand" data-k="${x.k}" data-v="-0.5" style="height:46px" aria-label="moins">−</button><input value="${kg(hand[x.k])}" readonly tabindex="-1" aria-label="${x.n}" style="height:46px"><button data-a="hand" data-k="${x.k}" data-v="0.5" style="height:46px" aria-label="plus">+</button></div></div>`).join('')}
+  <button class="btn pri big" data-a="handAdd" style="margin-top:10px" ${ht.kcal?'':'disabled'}>${ht.kcal?`Ajouter ${AU(mealSlot)} · ≈ ${ht.kcal} kcal`:`Compte tes portions ${mealSlot==='snack'?'de la collation':'du '+sl.toLowerCase()}`}</button></div>
+  ${fav.length||ySlot.length?`<div class="card"><h3>En un tap</h3>${ySlot.length?`<button class="btn ghost big" data-a="copyY" style="margin-top:8px">Reprendre ${mealSlot==='snack'?'la collation':'le '+sl.toLowerCase()} d’hier · ${ySlot.reduce((a,x)=>a+(+x.kcal||0),0)} kcal</button>`:''}${fav.length?`<div class="row" style="margin-top:10px">${fav.map((x,i)=>`<button class="chip" data-a="favAdd" data-i="${i}">${esc(x.n)} · ${x.kcal}</button>`).join('')}</div>`:''}</div>`:''}
+  <details class="card"><summary>${I('plus')} Produit emballé (recherche par nom)</summary>
+  <div class="row" style="flex-wrap:nowrap;margin-top:8px"><input id="offQ" placeholder="skyr, barre protéinée…" autocomplete="off" enterkeyhint="search"><button class="btn" data-a="offSearch" style="flex:none">Chercher</button></div><div class="res" id="offRes"></div></details>
+  <details class="card"><summary>${I('plus')} Saisie libre (kcal connues)</summary><div class="grid3" style="margin-top:8px"><input id="qN" placeholder="Nom"><input id="qK" inputmode="numeric" placeholder="kcal"><input id="qP" inputmode="decimal" placeholder="prot. g"></div><button class="btn big" data-a="qAdd" style="margin-top:8px">Ajouter</button></details>
+  ${items.length?`<div class="card" style="padding:6px 14px 10px">${journal}</div>`:'<div class="card empty"><b>Rien de noté</b>Commence par ton prochain repas.</div>'}`;
 }
 function addMeal(x){const p=prof(),doc=mealDoc(p,mealDay)||{id:mealId(p,mealDay),pid:p.id,ts:new Date(mealDay+'T12:00').getTime(),date:mealDay,type:'repas',items:[]};
-  const d={...doc,items:[...doc.items,{n:String(x.n).slice(0,60),kcal:Math.round(+x.kcal||0),p:r2(+x.p||0),g:x.g?Math.round(x.g):undefined,slot:mealSlot}]};addSession(d);render();toast('Ajouté')}
+  const it={n:String(x.n).slice(0,60),kcal:Math.round(+x.kcal||0),p:r2(+x.p||0),slot:x.slot||mealSlot};if(x.g)it.g=Math.round(x.g);if(x.hand)it.hand=x.hand;
+  if(it.slot==='snack')it.h=x.h||($('#snackH')?.value)||nowHM();
+  addSession({...doc,items:[...doc.items,it]});render();toast('Ajouté '+AU(it.slot))}
 let offHits=[];
 async function offSearch(){const q=$('#offQ').value.trim();if(!q)return;const res=$('#offRes');res.innerHTML='<p class="mut">Recherche…</p>';
-  try{const r=await fetch('https://world.openfoodfacts.org/cgi/search.pl?search_simple=1&json=1&page_size=12&fields=product_name,brands,nutriments&search_terms='+encodeURIComponent(q));const j=await r.json();
+  try{const r=await fetch('https://world.openfoodfacts.org/cgi/search.pl?search_simple=1&json=1&page_size=12&fields=product_name,brands,nutriments,serving_quantity&search_terms='+encodeURIComponent(q));const j=await r.json();
     offHits=(j.products||[]).filter(x=>x.product_name&&x.nutriments&&x.nutriments['energy-kcal_100g']!=null);
     res.innerHTML=offHits.length?offHits.map((x,i)=>`<button data-a="offPick" data-i="${i}"><b>${esc(x.product_name)}</b> <span class="mut sm">${esc(x.brands||'')} · ${Math.round(x.nutriments['energy-kcal_100g'])} kcal / ${kg(r2(x.nutriments.proteins_100g||0))} g P pour 100 g</span></button>`).join(''):'<p class="mut">Rien trouvé. Utilise la saisie rapide.</p>'}
   catch(e){res.innerHTML='<p class="mut">Recherche impossible (pas de réseau ?). Utilise la saisie rapide.</p>'}}
@@ -512,10 +526,17 @@ A.cmp=()=>{cmp=!cmp;render()};
 A.allRecs=()=>{allRecs=!allRecs;render()};
 A.gT=b=>{gT=b.dataset.v;render()};
 A.mDay=b=>{const d=new Date(mealDay+'T12:00');d.setDate(d.getDate()+(+b.dataset.v));if(dstr(d)<=today()){mealDay=dstr(d);render()}};
-A.mSlot=b=>{mealSlot=b.dataset.v;render()};
+A.mSlot=b=>{mealSlot=b.dataset.v;snackH=null;render()};
 A.offSearch=()=>offSearch();
-A.offPick=b=>{const x=offHits[+b.dataset.i],n=x.nutriments;sheet(`<h2>${esc(x.product_name)}</h2><p class="mut">${Math.round(n['energy-kcal_100g'])} kcal et ${kg(r2(n.proteins_100g||0))} g de protéines pour 100 g</p><label style="display:block;margin-top:10px"><span class="lbl">Quantité (g)</span><input id="offG" inputmode="numeric" value="100"></label><button class="btn pri big" data-a="offAdd" data-i="${b.dataset.i}" style="margin-top:10px">Ajouter</button><button class="btn ghost big" data-a="close" style="margin-top:8px">Annuler</button>`)};
-A.offAdd=b=>{const x=offHits[+b.dataset.i],n=x.nutriments,g=num($('#offG').value)||100;addMeal({n:x.product_name,kcal:n['energy-kcal_100g']*g/100,p:(n.proteins_100g||0)*g/100,g});closeSheet()};
+A.offPick=b=>{const x=offHits[+b.dataset.i],n=x.nutriments,sv=+x.serving_quantity||0,base=sv>0&&sv<1500?sv:100,k100=n['energy-kcal_100g'],p100=n.proteins_100g||0;
+  const opts=[.5,1,1.5,2].map(f=>({f,g:Math.round(base*f)}));
+  sheet(`<h2>${esc(x.product_name)}</h2><p class="mut sm">${Math.round(k100)} kcal · ${kg(r2(p100))} g de protéines pour 100 g</p><h3 style="margin-top:12px">Combien ?</h3><div class="grid2" style="margin-top:8px">${opts.map(o=>`<button class="tile" data-a="offAdd" data-i="${b.dataset.i}" data-g="${o.g}"><div class="v" style="font-size:22px">${o.f===1?(sv?'1 portion':'100 g'):(o.f===.5?'½':o.f===1.5?'1½':'2')+(sv?' portions':' × 100 g')}</div><div class="s">${o.g} g · ${Math.round(k100*o.g/100)} kcal</div></button>`).join('')}</div>
+  <details style="margin-top:10px"><summary>Je connais le poids exact</summary><div class="row" style="flex-wrap:nowrap;margin-top:6px"><input id="offG" inputmode="numeric" placeholder="grammes"><button class="btn pri" data-a="offAdd" data-i="${b.dataset.i}" style="flex:none">Ajouter</button></div></details>`)};
+A.offAdd=b=>{const x=offHits[+b.dataset.i],n=x.nutriments,g=+b.dataset.g||num($('#offG')?.value)||100;addMeal({n:x.product_name,kcal:n['energy-kcal_100g']*g/100,p:(n.proteins_100g||0)*g/100,g});closeSheet()};
+A.hand=b=>{const k=b.dataset.k;hand[k]=Math.max(0,Math.min(10,hand[k]+(+b.dataset.v)));const h=$('#snackH');if(h)snackH=h.value;render()};
+A.handAdd=()=>{const t=handTot();if(!t.kcal)return;const parts=HAND.filter(x=>hand[x.k]).map(x=>`${kg(hand[x.k])} ${x.u}${hand[x.k]>1?'s':''} ${x.n.toLowerCase()}`),h={...hand},hh=$('#snackH')?.value;hand={p:0,c:0,v:0,f:0};snackH=null;addMeal({n:parts.join(', '),kcal:t.kcal,p:t.p,hand:h,h:hh})};
+A.copyY=()=>{const p=prof(),y=new Date(mealDay+'T12:00');y.setDate(y.getDate()-1);const yd=mealDoc(p,dstr(y));if(!yd)return;const L=yd.items.filter(x=>(x.slot||'midi')===mealSlot);
+  const doc=mealDoc(p,mealDay)||{id:mealId(p,mealDay),pid:p.id,ts:new Date(mealDay+'T12:00').getTime(),date:mealDay,type:'repas',items:[]};addSession({...doc,items:[...doc.items,...L.map(x=>({...x}))]});render();toast('Repris d’hier')};
 A.qAdd=()=>{const n=$('#qN').value.trim(),k=num($('#qK').value);if(!n||!k){toast('Nom et kcal nécessaires');return}addMeal({n,kcal:k,p:num($('#qP').value)})};
 A.favAdd=b=>{const x=vRepas.fav[+b.dataset.i];addMeal(x)};
 A.mDel=b=>{const p=prof(),doc=JSON.parse(JSON.stringify(mealDoc(p,mealDay)));doc.items.splice(+b.dataset.i,1);addSession(doc);render()};
