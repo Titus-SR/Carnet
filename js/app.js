@@ -14,7 +14,7 @@ const fmtD=d=>new Date(d+'T12:00').toLocaleDateString('fr-CH',{weekday:'short',d
 const fmtDs=d=>new Date(d+'T12:00').toLocaleDateString('fr-CH',{day:'numeric',month:'short'});
 const kg=x=>(Math.round((+x||0)*100)/100).toString().replace('.',',');
 const isMuscu=s=>s.type==='muscu',isCardio=s=>s.type==='course'||s.type==='nage';
-const APP_V=15;
+const APP_V=16;
 const SB_URL='https://npknnrdiftonuvhswvcz.supabase.co',SB_KEY='sb_publishable_yUfE-yz8BdhrnhdbB-zpnQ_tgx8b6rr';
 
 /* ---------- État ---------- */
@@ -257,7 +257,7 @@ function sessionSheet(id){const s=S.find(x=>x.id===id);if(!s)return;const who=P[
   else if(s.type==='test')body=Object.entries(s.res||{}).map(([k,v])=>{const t=TESTS.find(x=>x.id===k);return t?`<p>${esc(t.n)} : <b>${t.time?fmtT(v):v}</b></p>`:''}).join('');
   sheet(`<p class="mut">${esc(who)} · ${fmtD(s.date)}${s.dur&&isMuscu(s)?' · '+s.dur+' min':''}</p><h2>${esc(s.name||({course:'Course',nage:'Nage',test:'Test grenadier'}[s.type]||'Séance'))}</h2>${s.note?`<p class="mut sm">${esc(s.note)}</p>`:''}${body}
   ${mine&&isMuscu(s)?`<button class="btn pri big" data-a="edSave" data-id="${esc(id)}" style="margin-top:14px">Enregistrer les corrections</button>`:''}
-  ${otherId(s.pid)?`<button class="btn ghost big" data-a="moveS" data-id="${esc(id)}" style="margin-top:8px">C’était la séance de ${esc(P[otherId(s.pid)].name)} : la déplacer</button>`:''}${mine?`<button class="btn ghost big" data-a="delS" data-id="${esc(id)}" style="margin-top:8px">Supprimer cette entrée</button>`:''}<button class="btn ghost big" data-a="close" style="margin-top:8px">Fermer</button>`)}
+  ${isMuscu(s)&&S.some(x=>x.id!==s.id&&x.pid===s.pid&&isMuscu(x)&&x.date===s.date)?`<button class="btn ghost big" data-a="mergeS" data-id="${esc(id)}" style="margin-top:8px">Fusionner avec l’autre séance du même jour</button>`:''}${otherId(s.pid)?`<button class="btn ghost big" data-a="moveS" data-id="${esc(id)}" style="margin-top:8px">C’était la séance de ${esc(P[otherId(s.pid)].name)} : la déplacer</button>`:''}${mine?`<button class="btn ghost big" data-a="delS" data-id="${esc(id)}" style="margin-top:8px">Supprimer cette entrée</button>`:''}<button class="btn ghost big" data-a="close" style="margin-top:8px">Fermer</button>`)}
 
 /* ---------- Vue Progrès ---------- */
 const COL=['var(--red)','var(--ink)'];
@@ -496,6 +496,7 @@ function vLogin(step,msg,info){authed=false;renderChrome();const su=step==='sign
 function upd(f){const p=JSON.parse(JSON.stringify(prof()));f(p);saveProfile(p);render()}
 function updProg(f){const p=prof();if(sharing(p)){const sh=JSON.parse(JSON.stringify(P.shared));f(sh.program);saveProfile(sh);render();return}upd(q=>{q.program=JSON.parse(JSON.stringify(prog(q)));f(q.program)})}
 const A={};
+A.iAm=b=>{pid=b.dataset.id;LS.set('pid',pid);LS.set('pidSet',true);closeSheet();loadAct();render(true);toast('Profil : '+P[pid].name)};
 A.who=b=>{pid=b.dataset.id;LS.set('pid',pid);loadAct();tmr=null;seance.day=null;focus=false;render(true)};
 A.tab=b=>{tab=b.dataset.id;page=tab===('moi')&&tab===LS.get('tab')?null:page;if(tab!=='moi')page=null;LS.set('tab',tab);render(true);window.scrollTo(0,0)};
 A.close=()=>closeSheet();
@@ -548,7 +549,10 @@ A.addEx=()=>exPicker('data-ctx="act"');
 A.pickEx=b=>{const ex=b.dataset.ex;
   if(b.dataset.ctx==='prog'){const d=+b.dataset.d;updProg(pr=>pr.days[d].items.push({ex,sets:3,rmin:8,rmax:12}));closeSheet();return}
   act.items.push(mkItem(prof(),{ex,sets:3,rmin:8,rmax:12}));act.open=act.items.length-1;saveAct();closeSheet();render();window.scrollTo(0,0)};
-A.finish=()=>finish();
+A.finish=()=>{const left=act.items.reduce((a,it)=>a+it.rows.filter(r=>!r.done).length,0),done=act.items.reduce((a,it)=>a+it.rows.filter(r=>r.done).length,0);
+  if(!left){finish();return}
+  sheet(`<h2>Terminer la séance ?</h2><p class="mut">${done} série${done>1?'s':''} cochée${done>1?'s':''}, <b>${left} non cochée${left>1?'s':''}</b> : celles-ci ne seront pas enregistrées.</p><button class="btn dark big" data-a="close" style="margin-top:12px">Continuer la séance</button><button class="btn ghost big" data-a="finishOk" style="margin-top:8px">Terminer quand même</button>`)};
+A.finishOk=()=>{closeSheet();finish()};
 A.radd=b=>{tmr.end+=(+b.dataset.v)*1000;tmr.total=Math.max(tmr.total,(tmr.end-Date.now())/1000);renderTimer()};
 A.rskip=()=>{tmr.fb=true;clearInterval(tick);renderTimer()};
 A.rfb=b=>{const v=+b.dataset.v,ex=tmr.ex;if(v){upd(q=>{q.rest=q.rest||{};q.rest[ex]=Math.max(-90,Math.min(120,(q.rest[ex]||0)+v))});toast(`Repos ${EX[ex].n} : ${fmtT(restFor(prof(),ex))} la prochaine fois`)}tmr=null;clearInterval(tick);renderTimer()};
@@ -563,6 +567,12 @@ A.openS=b=>sessionSheet(b.dataset.id);
 A.edDel=b=>{const s=JSON.parse(JSON.stringify(S.find(x=>x.id===b.dataset.id)));s.items[+b.dataset.i].sets.splice(+b.dataset.j,1);s.items=s.items.filter(it=>it.sets.length);s.vol=volOf(s.items);addSession(s);sessionSheet(s.id);render()};
 A.edSave=b=>{const s=JSON.parse(JSON.stringify(S.find(x=>x.id===b.dataset.id)));document.querySelectorAll('[data-ed]').forEach(el=>{const x=s.items[+el.dataset.i].sets[+el.dataset.j];if(el.dataset.ed==='w')x.w=num(el.value);else x.r=+el.value||0});s.vol=volOf(s.items);addSession(s);closeSheet();render();toast('Corrections enregistrées')};
 A.delS=b=>sheet(`<h2>Supprimer cette entrée ?</h2><p class="mut">Action définitive.</p><button class="btn pri big" data-a="delOk" data-id="${esc(b.dataset.id)}" style="margin-top:10px">Supprimer</button><button class="btn ghost big" data-a="close" style="margin-top:8px">Annuler</button>`);
+A.mergeS=b=>{const s=S.find(x=>x.id===b.dataset.id),o=S.find(x=>x.id!==s.id&&x.pid===s.pid&&isMuscu(x)&&x.date===s.date),n=L=>(L.items||[]).reduce((a,i)=>a+i.sets.length,0);
+  sheet(`<h2>Fusionner les séances ?</h2><p class="mut">${esc(P[s.pid].name)}, ${fmtD(s.date)} : « ${esc(s.name)} » (${n(s)} séries) et « ${esc(o.name)} » (${n(o)} séries) deviendront une seule séance de ${n(s)+n(o)} séries.</p><button class="btn pri big" data-a="mergeOk" data-id="${esc(s.id)}" data-o="${esc(o.id)}" style="margin-top:10px">Fusionner</button><button class="btn ghost big" data-a="close" style="margin-top:8px">Annuler</button>`)};
+A.mergeOk=b=>{const x=JSON.parse(JSON.stringify(S.find(q=>q.id===b.dataset.id))),y=JSON.parse(JSON.stringify(S.find(q=>q.id===b.dataset.o)));const [a,c]=x.ts<=y.ts?[x,y]:[y,x];
+  for(const it of c.items||[]){const t=(a.items||[]).find(q=>q.ex===it.ex);if(t)t.sets=t.sets.concat(it.sets);else (a.items=a.items||[]).push(it)}
+  a.dur=(a.dur||0)+(c.dur||0);a.vol=volOf(a.items);a.prs=[];if(c.name&&c.name!==a.name&&!/libre/i.test(c.name))a.name=a.name+' + '+c.name;
+  addSession(a);delSession(c.id);closeSheet();render();toast('Séances fusionnées')};
 A.moveS=b=>{const s=S.find(x=>x.id===b.dataset.id),o=otherId(s.pid);sheet(`<h2>Déplacer vers ${esc(P[o].name)} ?</h2><p class="mut">${esc(s.name||'Séance')} du ${fmtD(s.date)} passera dans le profil de ${esc(P[o].name)}. Les records seront recalculés à partir de son historique.</p><button class="btn pri big" data-a="moveOk" data-id="${esc(s.id)}" style="margin-top:10px">Déplacer</button><button class="btn ghost big" data-a="close" style="margin-top:8px">Annuler</button>`)};
 A.moveOk=b=>{const s=JSON.parse(JSON.stringify(S.find(x=>x.id===b.dataset.id))),o=otherId(s.pid);s.pid=o;s.prs=[];addSession(s);closeSheet();render();toast('Séance déplacée vers '+P[o].name)};
 A.delOk=b=>{delSession(b.dataset.id);closeSheet();render()};
@@ -658,6 +668,7 @@ async function loadAll(){const [a,b]=await Promise.all([db.from('profiles').sele
 let rt=null,rq=null,refreshing=false;
 async function refresh(){if(!db||refreshing)return;refreshing=true;try{const r=await loadAll();if(r==='denied'){refreshing=false;vLogin('login','Cet e-mail n’est pas autorisé. Demande à Titus de l’ajouter.');return}}catch(e){console.warn(e)}refreshing=false;render()}
 async function start(){authed=true;LS.set('authed',true);loadAct();render();await flush();await refresh();
+  if(PIDS().length>1&&!LS.get('pidSet'))sheet(`<h2>Qui utilise ce téléphone ?</h2><p class="mut">Tes séances seront enregistrées dans ce profil. Tu pourras toujours changer en haut de l’écran.</p>${PIDS().map(id=>`<button class="btn big ${id===pid?'dark':''}" data-a="iAm" data-id="${id}" style="margin-top:10px">C’est moi, ${esc(P[id].name)}</button>`).join('')}`);
   if(!rt&&db)rt=db.channel('carnet').on('postgres_changes',{event:'*',schema:'public',table:'sessions'},()=>{clearTimeout(rq);rq=setTimeout(refresh,800)}).on('postgres_changes',{event:'*',schema:'public',table:'profiles'},()=>{clearTimeout(rq);rq=setTimeout(refresh,800)}).subscribe()}
 async function boot(){
   const c=LS.get('cache');if(c&&c.P){P=c.P;S=c.S||[];applyOutbox()}
