@@ -14,7 +14,7 @@ const fmtD=d=>new Date(d+'T12:00').toLocaleDateString('fr-CH',{weekday:'short',d
 const fmtDs=d=>new Date(d+'T12:00').toLocaleDateString('fr-CH',{day:'numeric',month:'short'});
 const kg=x=>(Math.round((+x||0)*100)/100).toString().replace('.',',');
 const isMuscu=s=>s.type==='muscu',isCardio=s=>s.type==='course'||s.type==='nage';
-const APP_V=14;
+const APP_V=15;
 const SB_URL='https://npknnrdiftonuvhswvcz.supabase.co',SB_KEY='sb_publishable_yUfE-yz8BdhrnhdbB-zpnQ_tgx8b6rr';
 
 /* ---------- État ---------- */
@@ -257,7 +257,7 @@ function sessionSheet(id){const s=S.find(x=>x.id===id);if(!s)return;const who=P[
   else if(s.type==='test')body=Object.entries(s.res||{}).map(([k,v])=>{const t=TESTS.find(x=>x.id===k);return t?`<p>${esc(t.n)} : <b>${t.time?fmtT(v):v}</b></p>`:''}).join('');
   sheet(`<p class="mut">${esc(who)} · ${fmtD(s.date)}${s.dur&&isMuscu(s)?' · '+s.dur+' min':''}</p><h2>${esc(s.name||({course:'Course',nage:'Nage',test:'Test grenadier'}[s.type]||'Séance'))}</h2>${s.note?`<p class="mut sm">${esc(s.note)}</p>`:''}${body}
   ${mine&&isMuscu(s)?`<button class="btn pri big" data-a="edSave" data-id="${esc(id)}" style="margin-top:14px">Enregistrer les corrections</button>`:''}
-  ${mine?`<button class="btn ghost big" data-a="delS" data-id="${esc(id)}" style="margin-top:8px">Supprimer cette entrée</button>`:''}<button class="btn ghost big" data-a="close" style="margin-top:8px">Fermer</button>`)}
+  ${otherId(s.pid)?`<button class="btn ghost big" data-a="moveS" data-id="${esc(id)}" style="margin-top:8px">C’était la séance de ${esc(P[otherId(s.pid)].name)} : la déplacer</button>`:''}${mine?`<button class="btn ghost big" data-a="delS" data-id="${esc(id)}" style="margin-top:8px">Supprimer cette entrée</button>`:''}<button class="btn ghost big" data-a="close" style="margin-top:8px">Fermer</button>`)}
 
 /* ---------- Vue Progrès ---------- */
 const COL=['var(--red)','var(--ink)'];
@@ -563,6 +563,8 @@ A.openS=b=>sessionSheet(b.dataset.id);
 A.edDel=b=>{const s=JSON.parse(JSON.stringify(S.find(x=>x.id===b.dataset.id)));s.items[+b.dataset.i].sets.splice(+b.dataset.j,1);s.items=s.items.filter(it=>it.sets.length);s.vol=volOf(s.items);addSession(s);sessionSheet(s.id);render()};
 A.edSave=b=>{const s=JSON.parse(JSON.stringify(S.find(x=>x.id===b.dataset.id)));document.querySelectorAll('[data-ed]').forEach(el=>{const x=s.items[+el.dataset.i].sets[+el.dataset.j];if(el.dataset.ed==='w')x.w=num(el.value);else x.r=+el.value||0});s.vol=volOf(s.items);addSession(s);closeSheet();render();toast('Corrections enregistrées')};
 A.delS=b=>sheet(`<h2>Supprimer cette entrée ?</h2><p class="mut">Action définitive.</p><button class="btn pri big" data-a="delOk" data-id="${esc(b.dataset.id)}" style="margin-top:10px">Supprimer</button><button class="btn ghost big" data-a="close" style="margin-top:8px">Annuler</button>`);
+A.moveS=b=>{const s=S.find(x=>x.id===b.dataset.id),o=otherId(s.pid);sheet(`<h2>Déplacer vers ${esc(P[o].name)} ?</h2><p class="mut">${esc(s.name||'Séance')} du ${fmtD(s.date)} passera dans le profil de ${esc(P[o].name)}. Les records seront recalculés à partir de son historique.</p><button class="btn pri big" data-a="moveOk" data-id="${esc(s.id)}" style="margin-top:10px">Déplacer</button><button class="btn ghost big" data-a="close" style="margin-top:8px">Annuler</button>`)};
+A.moveOk=b=>{const s=JSON.parse(JSON.stringify(S.find(x=>x.id===b.dataset.id))),o=otherId(s.pid);s.pid=o;s.prs=[];addSession(s);closeSheet();render();toast('Séance déplacée vers '+P[o].name)};
 A.delOk=b=>{delSession(b.dataset.id);closeSheet();render()};
 A.addBw=()=>{const v=num($('#bwIn').value);if(!(v>30&&v<250)){toast('Poids invalide');return}closeSheet();upd(q=>{q.weights=(q.weights||[]).filter(x=>x.d!==today());q.weights.push({d:today(),kg:v});q.weights=q.weights.slice(-400);q.kg=v});toast('Poids enregistré')};
 A.regen=()=>sheet(`<h2>Régénérer le programme ?</h2><p class="mut">Ton programme actuel sera remplacé par un programme automatique selon ton profil. L’historique est conservé.</p><button class="btn pri big" data-a="regenOk" style="margin-top:10px">Régénérer</button><button class="btn ghost big" data-a="close" style="margin-top:8px">Annuler</button>`);
