@@ -14,7 +14,7 @@ const fmtD=d=>new Date(d+'T12:00').toLocaleDateString('fr-CH',{weekday:'short',d
 const fmtDs=d=>new Date(d+'T12:00').toLocaleDateString('fr-CH',{day:'numeric',month:'short'});
 const kg=x=>(Math.round((+x||0)*100)/100).toString().replace('.',',');
 const isMuscu=s=>s.type==='muscu',isCardio=s=>s.type==='course'||s.type==='nage';
-const APP_V=13;
+const APP_V=14;
 const SB_URL='https://npknnrdiftonuvhswvcz.supabase.co',SB_KEY='sb_publishable_yUfE-yz8BdhrnhdbB-zpnQ_tgx8b6rr';
 
 /* ---------- État ---------- */
@@ -169,7 +169,7 @@ function vAuj(p){
     <div class="chips">${pr.days.map((d,i)=>`<button class="${i===ni?'on':''}" data-a="pickday" data-i="${i}">${i===rec?'★ ':''}${esc(d.name)}</button>`).join('')}<button data-a="preview" data-i="${ni}">Voir le détail</button><button data-a="startFree">Séance libre</button></div></div>`;
   const ids=PIDS(),st=ids.map(id=>({id,n:S.filter(s=>s.pid===id&&s.ts>=w0&&s.type!=='repas').length}));const mx=Math.max(...st.map(x=>x.n));
   const feed=S.filter(s=>s.type!=='repas').slice(0,4);
-  return hero+`<div class="quick"><button class="chip" data-a="cardio" data-t="course">${I('run')} Course</button><button class="chip" data-a="cardio" data-t="nage">${I('swim')} Nage</button><button class="chip" data-a="goRepas">${I('food')} Repas</button><button class="chip" data-a="weigh">${I('scale')} Pesée</button><button class="chip" data-a="test">${I('shield')} Test</button></div>
+  return hero+`<div class="quick"><button class="chip" data-a="cardio" data-t="course">${I('run')} Course</button><button class="chip" data-a="cardio" data-t="nage">${I('swim')} Nage</button><button class="chip" data-a="goRepas">${I('food')} Repas</button><button class="chip" data-a="weigh">${I('scale')} Pesée</button><button class="chip" data-a="test">${I('shield')} Test recrutement</button></div>
   <div class="grid2"><button class="tile" data-a="goProg"><div class="k">Cette semaine</div><div class="v">${wk.filter(isMuscu).length} / ${p.days||3}</div><div class="s">séances muscu${wk.filter(isCardio).length?` · ${wk.filter(isCardio).length} cardio`:''}</div></button>
   <button class="tile" data-a="goRepas"><div class="k">Aujourd’hui</div><div class="v">${n?kc.toLocaleString('fr-CH'):'—'}</div><div class="s">${n?'sur '+n.kc.toLocaleString('fr-CH')+' kcal':'renseigne ton profil'}</div></button></div>
   ${ids.length>1?`<div class="sec"><h2>Défi de la semaine</h2></div><div class="duo">${st.map(x=>`<div class="${x.n===mx&&mx>0&&st.filter(y=>y.n===mx).length===1?'win':''}"><span class="mut sm">${esc(P[x.id].name)}</span><br><span class="num" style="font-size:26px">${x.n}</span> <span class="mut sm">séance${x.n>1?'s':''}</span></div>`).join('')}</div>`:''}
@@ -390,7 +390,7 @@ function vProgres(p){
   <div class="tile"><div class="k">Régularité</div><div class="v">${streak} sem.</div><div class="s">d’affilée à 2 séances ou plus</div></div>
   <div class="tile"><div class="k">Poids</div><div class="v">${lw?kg(lw.kg)+' kg':'—'}</div><div class="s">${tr!=null?(tr>=0?'+':'')+kg(r2(tr))+' kg / semaine':'pèse-toi 2-3 fois par semaine'}</div></div>
   <div class="tile"><div class="k">Records ce mois</div><div class="v">${prM}</div><div class="s">${prM?'bien joué':'le prochain arrive'}</div></div></div>`;
-  const segs=`<div class="seg">${[['force','Force'],['volume','Volume'],['corps','Corps & cardio']].map(([k,n])=>`<button class="${seg===k?'on':''}" data-a="seg" data-v="${k}">${n}</button>`).join('')}</div>`;
+  const segs=`<div class="seg">${[['force','Force'],['volume','Volume'],['corps','Corps'],['tests','Tests']].map(([k,n])=>`<button class="${seg===k?'on':''}" data-a="seg" data-v="${k}">${n}</button>`).join('')}</div>`;
   let body='';
   if(seg==='volume'){const Wk=weekly(p);CH.vol={kind:'bar',series:[{pts:Wk.map(x=>({t:x.t,v:x.vol}))}]};const sm=setsByMuscle(p),ML=['pecs','dorsaux','dos','epaules','arriere','biceps','triceps','quads','ischios','fessiers','mollets','abdos'];
     body=calendar(p)+`<div class="card"><div class="row"><h2 class="sp" style="font-size:22px">Séries par muscle · 7 jours</h2>${help('muscle')}</div>
@@ -398,6 +398,7 @@ function vProgres(p){
     <p class="mut xs" style="margin:8px 0 0">Zone grise : 10 à 20 séries, le repère pour la masse.</p></div>
     <div class="card"><h2 style="font-size:22px">Tonnage par semaine</h2><div class="fig" data-c="vol"><svg></svg></div></div>`}
   else if(seg==='corps')body=vCorps(p);
+  else if(seg==='tests')body=tfaBlock(p)+vGren(p);
   else{const other=otherId(p.id),on=P[other]?.name||'l’autre';
     const exs=[...new Set(mine.flatMap(s=>(s.items||[]).map(i=>i.ex)))].filter(x=>EX[x]&&EX[x].k!=='temps');
     if(!progEx||!exs.includes(progEx))progEx=exs[0]||null;
@@ -554,7 +555,8 @@ A.rfb=b=>{const v=+b.dataset.v,ex=tmr.ex;if(v){upd(q=>{q.rest=q.rest||{};q.rest[
 A.cardio=b=>cardioSheet(b.dataset.t);
 A.saveCardio=b=>{const p=prof(),t=b.dataset.t,dist=num($('#cDist').value),dur=parseT($('#cDur').value);if(!dist&&!dur){toast('Indique au moins la distance ou la durée');return}
   const d=$('#cDate').value||today();addSession({id:nid(),pid:p.id,ts:d===today()?Date.now():new Date(d+'T12:00').getTime(),date:d,type:t,dist,dur,rpe:+$('#cRpe').value||null,note:$('#cNote').value.slice(0,200)});closeSheet();render();toast('Enregistré')};
-A.test=()=>testSheet();
+A.test=()=>sheet(`<h2>Quel test ?</h2><button class="tile" data-a="tfaNew" style="margin-top:12px"><div class="v" style="font-size:22px">Test de recrutement (TFA)</div><div class="s">5 disciplines · points sur 125</div></button><button class="tile" data-a="testGren" style="margin-top:10px"><div class="v" style="font-size:22px">Repères grenadier</div><div class="s">pompes, tractions, nage 200 m…</div></button>`);
+A.testGren=()=>testSheet();
 A.saveTest=()=>{const res={};for(const t of TESTS){const v=$('#t_'+t.id).value.trim();if(v)res[t.id]=t.time?parseT(v):+v}if(!Object.keys(res).length){toast('Aucun résultat saisi');return}
   addSession({id:nid(),pid:pid,ts:Date.now(),date:today(),type:'test',res});closeSheet();render();toast('Test enregistré')};
 A.openS=b=>sessionSheet(b.dataset.id);
