@@ -130,3 +130,13 @@ const FOODS=[
 ['Snacks','Chocolat','4 carrés',110,1.5],['Snacks','Chips','1 petit sachet',160,2],['Snacks','Biscuits','2 biscuits',100,1],['Snacks','Noix / amandes','1 poignée',180,6],['Snacks','Glace','1 boule',120,2],['Snacks','Muffin','1 muffin',400,6],['Snacks','Gâteau','1 part',350,5],['Snacks','Barre de céréales','1 barre',120,2],
 ['Boissons','Lait','1 verre',120,8],['Boissons','Jus d’orange','1 verre',110,1.7],['Boissons','Soda','1 canette',140,0],['Boissons','Bière','1 bière (33 cl)',140,1],['Boissons','Vin','1 verre',85,0],['Boissons','Café au lait','1 tasse',60,3],['Boissons','Smoothie','1 bouteille',180,2]
 ].map(([c,n,u,kc,p],i)=>({id:i,c,n,u,kc,p}));
+
+/* Test de fitness de l'armée (TFA) pour le recrutement — barème OFSPO, édition 2025.
+   Chaque tableau va de 25 points (index 0) à 1 point (index 24). */
+const TFA=[
+ {id:'saut',n:'Saut en longueur sans élan',u:'m',ph:'2,40',t:[2.85,2.80,2.75,2.70,2.65,2.60,2.55,2.50,2.45,2.40,2.35,2.30,2.25,2.20,2.15,2.10,2.05,2.00,1.95,1.90,1.85,1.80,1.75,1.70,1.65],h:'Pieds parallèles, sans élan. Mesuré au point de contact le plus en arrière.'},
+ {id:'ballon',n:'Jet du ballon lourd (2 kg, assis)',u:'m',ph:'6,70',t:[8.5,8.3,8.1,7.9,7.7,7.5,7.3,7.1,6.9,6.7,6.5,6.3,6.1,5.9,5.7,5.5,5.3,5.1,4.9,4.7,4.5,4.4,4.3,4.2,4.1],h:'Assis sur un banc, dos au mur, lancer à deux mains par-dessus la tête.'},
+ {id:'equi',n:'Équilibre sur une jambe',u:'s',ph:'47',t:[100,88,79,71,64,58,54,51,49,47,45,43,41,39,37,35,33,31,29,26,23,20,17,14,11],h:'Somme gauche + droite (max 60 s par jambe). Yeux fermés après 10 s, tête en arrière après 20 s.'},
+ {id:'tronc',n:'Force globale du tronc',u:'s',ph:'130',t:[290,270,250,230,210,190,175,160,145,130,120,110,100,90,80,70,60,50,40,30,25,20,15,10,5],h:'Planche sur les avant-bras, lever un pied après l’autre, un mouvement par seconde.'},
+ {id:'course',n:'Course d’endurance progressive',u:'temps',ph:'13:56',t:{piste:['19:42','19:03','18:23','17:42','17:00','16:38','16:16','15:31','14:44','13:56','13:07','12:15','11:22','10:27','9:29','8:29','7:58','7:27','6:21','5:12','4:36','4:00','2:45','1:25','1:00'],navette:['15:30','14:44','13:56','13:31','13:07','12:15','11:48','11:22','10:54','10:27','9:58','9:29','8:59','8:29','7:58','7:27','6:21','5:46','5:12','4:00','3:22','2:45','2:05','1:25','1:00']},h:'Départ à 8,5 km/h, +0,5 km/h tous les 200 m, au rythme d’un signal sonore. Temps tenu jusqu’à l’arrêt.'}];
+const TFA_DIST={H:[[80,'Insigne sportif'],[100,'Diplôme'],[110,'Distinction Macolin']],F:[[55,'Insigne sportif'],[75,'Diplôme'],[85,'Distinction Macolin']]};
